@@ -629,34 +629,15 @@ Item {
                 var mesh = f.mesh || {}
                 var meshStacks = mesh.stacks || 0
                 if (meshStacks > 0) {
-                    var breathe = 0.5 + 0.5 * Math.sin(tick * 0.11)
-                    var aura = mr * (3.4 + 0.35 * meshStacks) + 6 * breathe
+                    // Slow standing aura only — no per-shot ring (that blinked on every fire).
+                    var breathe = 0.5 + 0.5 * Math.sin(tick * 0.035)
+                    var aura = mr * (3.6 + 0.4 * meshStacks) + 5 * breathe
+                    ctx.fillStyle = "rgba(70,200,180," + (0.07 + 0.03 * breathe).toFixed(3) + ")"
+                    ctx.beginPath(); ctx.arc(mx, my, aura, 0, Math.PI * 2); ctx.fill()
                     ctx.strokeStyle = "#7ae0c8"
-                    ctx.globalAlpha = 0.22 + 0.08 * breathe
-                    ctx.lineWidth = 5
+                    ctx.globalAlpha = 0.16 + 0.05 * breathe
+                    ctx.lineWidth = 2.5
                     ctx.beginPath(); ctx.arc(mx, my, aura, 0, Math.PI * 2); ctx.stroke()
-                    ctx.strokeStyle = "#c8fff0"
-                    ctx.globalAlpha = 0.18 + 0.08 * breathe
-                    ctx.lineWidth = 2
-                    ctx.beginPath(); ctx.arc(mx, my, aura * 0.72, 0, Math.PI * 2); ctx.stroke()
-                    ctx.globalAlpha = 1
-                }
-                if (mesh && mesh.on) {
-                    var mmax = mesh.max > 0 ? mesh.max : 20
-                    var mu = 1 - (mesh.life / mmax)
-                    if (mu < 0) mu = 0
-                    if (mu > 1) mu = 1
-                    var mease = 1 - (1 - mu) * (1 - mu)
-                    var mR = Math.max(28, (mesh.r || 70) * (0.2 + 0.8 * mease))
-                    var mfade = Math.pow(1 - mu, 1.15)
-                    ctx.strokeStyle = "#5ee0c4"
-                    ctx.globalAlpha = 0.55 * mfade
-                    ctx.lineWidth = 5
-                    ctx.beginPath(); ctx.arc(mesh.x, mesh.y, mR, 0, Math.PI * 2); ctx.stroke()
-                    ctx.strokeStyle = "#e8fff8"
-                    ctx.globalAlpha = 0.35 * mfade
-                    ctx.lineWidth = 2
-                    ctx.beginPath(); ctx.arc(mesh.x, mesh.y, mR * 0.62, 0, Math.PI * 2); ctx.stroke()
                     ctx.globalAlpha = 1
                 }
                 drawSprite(mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0,
