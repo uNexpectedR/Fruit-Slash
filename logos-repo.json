@@ -4,6 +4,6 @@
   "displayName": "Fruit Slash",
   "description": "Fruit Slash for Logos Basecamp: machete fruit-slicing game (core + QML view). Endless, three lives.",
   "homepage": "https://github.com/uNexpectedR/Fruit-Slash",
-  "indexUrl": "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/darwin-arm64-f425/catalog/index.json",
+  "indexUrl": "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/main/catalog/index.json",
   "trustedSigners": []
 }
