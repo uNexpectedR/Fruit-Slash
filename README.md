@@ -21,6 +21,10 @@ Open http://127.0.0.1:8765/
 
 Paste this URL in Basecamp **Settings → Package Repositories → Add a repository**:
 
+https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/catalog-f425/logos-repo.json
+
+After that branch is merged, use the same path on `main`:
+
 https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/main/logos-repo.json
 
 That file is the catalog identity card ([catalogue format spec](https://github.com/logos-co/logos-modules-release-tool/blob/main/docs/catalog-format.md)). It points at `catalog/index.json`, which lists the hosted `.lgx` packages. Then open **Package Manager**, install `fruit_slash_core`, then `fruit_slash`. Confirm **Install anyway** if the packages are unsigned. The core depends on `delivery_module` ≥ 0.4.0.
