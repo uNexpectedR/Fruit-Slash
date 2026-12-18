@@ -1,0 +1,65 @@
+# Portable darwin-arm64 .lgx for Fruit Slash. Nix builds the variant on
+# the runner (Apple Silicon); linux-amd64 stays the copy already in
+# catalog/packages. Merge the two with `lgx merge` after this job.
+#
+# Same Nix + Logos cache setup as logos-co/logos-modules-release-action
+# (https://docs.logos.co/core/reference/lgx-package-format-and-bundling-reference.md).
+name: darwin-arm64 portable lgx
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "core/**"
+      - "ui/**"
+      - "flake.nix"
+      - "flake.lock"
+      - "core/flake.lock"
+      - "ui/flake.lock"
+      - ".github/workflows/darwin-arm64-lgx.yml"
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: logos-co/setup-nix-cache-action@781f072122f4df6af0e33a7d355ebd20283e019e # v1.2.0
+
+      - name: Ensure Metal Toolchain
+        run: |
+          set -euo pipefail
+          if /usr/bin/xcrun metal --version >/dev/null 2>&1; then
+            echo "Metal Toolchain present"
+            exit 0
+          fi
+          echo "Metal Toolchain missing, downloading..."
+          xcodebuild -downloadComponent MetalToolchain
+          /usr/bin/xcrun metal --version
+
+      - name: Build portable .lgx
+        run: |
+          set -euo pipefail
+          nix build ./core#lgx-portable --out-link result-core --print-build-logs
+          nix build ./ui#lgx-portable --out-link result-ui --print-build-logs
+          mkdir -p _artifacts
+          core=$(find result-core -maxdepth 2 -name '*.lgx' | head -n1)
+          ui=$(find result-ui -maxdepth 2 -name '*.lgx' | head -n1)
+          if [[ -z "$core" || -z "$ui" ]]; then
+            echo "nix build produced no .lgx" >&2
+            exit 1
+          fi
+          cp "$core" _artifacts/fruit_slash_core-darwin-arm64.lgx
+          cp "$ui" _artifacts/fruit_slash-darwin-arm64.lgx
+          ls -lh _artifacts
+          file _artifacts/*.lgx || true
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: darwin-arm64-lgx
+          path: _artifacts/*.lgx
+          if-no-files-found: error
+          retention-days: 7
