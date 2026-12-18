@@ -62,7 +62,7 @@ Item {
         var base = cell * 140
         if (cell === 0) return { sx: base + 4, sy: 3, sw: 81, sh: 66, gx: 0.18, gy: 0.78 }
         if (cell === 1) return { sx: base + 4, sy: 3, sw: 87, sh: 66, gx: 0.38, gy: 0.62 }
-        if (cell === 2) return { sx: base + 4, sy: 19, sw: 134, sh: 33, gx: 0.16, gy: 0.55 }
+        if (cell === 2) return { sx: base + 4, sy: 19, sw: 134, sh: 33, gx: 0.50, gy: 0.68 }
         if (cell === 5) return { sx: base + 4, sy: 3, sw: 123, sh: 66, gx: 0.14, gy: 0.55 }
         if (cell === 6) return { sx: base + 6, sy: 3, sw: 65, sh: 25, gx: 0.22, gy: 0.70 }
         return { sx: base + 4, sy: 3, sw: 90, sh: 66, gx: 0.20, gy: 0.60 }
@@ -397,7 +397,12 @@ Item {
                     var cell = root.gunCell(lid)
                     var two = root.gunDual(lid)
                     var art = root.gunArt(cell)
-                    var iw = lr * (two ? 3.2 : 4.2), ih = iw * (art.sh / art.sw)
+                    // Fixed pickup size — do not scale with loot radius (that made start-of-run guns huge).
+                    var maxW = two ? 32 : 44
+                    var maxH = 20
+                    var s = Math.min(maxW / art.sw, maxH / art.sh)
+                    var iw = Math.max(18, art.sw * s)
+                    var ih = Math.max(12, art.sh * s)
                     if (two) {
                         ctx.drawImage(board.sprGuns, art.sx, art.sy, art.sw, art.sh,
                                       lx - iw - 3, ly - ih / 2, iw, ih)
@@ -662,7 +667,7 @@ Item {
                 if (meshStacks > 0) {
                     // Slow standing aura only — no per-shot ring (that blinked on every fire).
                     var breathe = 0.5 + 0.5 * Math.sin(tick * 0.035)
-                    var aura = mr * (3.6 + 0.4 * meshStacks) + 5 * breathe
+                    var aura = mr * (5.2 + 0.45 * meshStacks) + 6 * breathe
                     ctx.fillStyle = "rgba(70,200,180," + (0.07 + 0.03 * breathe).toFixed(3) + ")"
                     ctx.beginPath(); ctx.arc(mx, my, aura, 0, Math.PI * 2); ctx.fill()
                     ctx.strokeStyle = "#7ae0c8"
