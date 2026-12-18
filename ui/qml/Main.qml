@@ -886,7 +886,7 @@ Item {
                     model: root.fr && root.fr.offered ? root.fr.offered.length : 0
                     delegate: Rectangle {
                         required property int index
-                        width: 210; height: 200; radius: 12
+                        width: 210; height: 216; radius: 12
                         color: root.cSurface; border.color: root.cAccent; border.width: 1
                         Text {
                             anchors { top: parent.top; right: parent.right; topMargin: 8; rightMargin: 12 }
@@ -915,6 +915,16 @@ Item {
                                 color: root.cAccent; font.pixelSize: 16; font.bold: true
                                 wrapMode: Text.Wrap; width: parent.width; horizontalAlignment: Text.AlignHCenter
                                 text: root.upName[root.fr.offered[index]]
+                            }
+                            Text {
+                                color: root.cGold; font.pixelSize: 13; font.bold: true
+                                width: parent.width; horizontalAlignment: Text.AlignHCenter
+                                text: {
+                                    var id = (root.fr && root.fr.offered) ? root.fr.offered[index] : -1
+                                    var ups = (root.fr && root.fr.upgrades) ? root.fr.upgrades : []
+                                    var lv = (id >= 0 && id < ups.length) ? (ups[id] || 0) : 0
+                                    return "Lv " + lv
+                                }
                             }
                             Text {
                                 color: root.cHud; font.pixelSize: 13
