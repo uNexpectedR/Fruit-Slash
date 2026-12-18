@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repositoryName": "fruit-slash",
-  "generatedAt": "2026-12-18T18:54:00Z",
+  "generatedAt": "2026-12-18T19:09:00Z",
   "packages": [
     {
       "name": "fruit_slash_core",
@@ -53,6 +53,40 @@
     {
       "name": "fruit_slash",
       "versions": [
+        {
+          "releasedAt": "2026-12-18T19:09:00Z",
+          "publisherRef": "fruit_slash-v0.2.1",
+          "url": "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/main/catalog/packages/fruit_slash-0.2.1.lgx",
+          "urls": [
+            "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/main/catalog/packages/fruit_slash-0.2.1.lgx"
+          ],
+          "size": 47690,
+          "sha256": "59360d260e7356d1e7ae10032404acb3b4121d927c20ace67a11a7ad23eac080",
+          "rootHash": "04039bf89104aef11fe700787a1c0290bcb63466d6914a44b3bbe6b8b08c6ce4",
+          "manifest": {
+            "author": "uNexpectedR",
+            "category": "games",
+            "dependencies": [
+              "fruit_slash_core"
+            ],
+            "description": "Slash fruit with a machete. Your whole hand \u2014 or the mouse \u2014 is the blade. Endless: three lives, miss or bomb costs one. Claim: slice twenty fruits. Built on gamekit, the Logos game SDK.",
+            "display_name": "Fruit Slash",
+            "hashes": {
+              "assets": "209a98d7cba5d8f90ec0c205c0bd33ac067382a60836c8b654051e262ebc20be",
+              "root": "04039bf89104aef11fe700787a1c0290bcb63466d6914a44b3bbe6b8b08c6ce4",
+              "variants": "1745ee486850333e2ed7f989b351e5ec1b26dc8be81334eb45e9c021c45de90f",
+              "variants/darwin-arm64": "f310192a2638cc9b628088a4ac89c8ae6033041f274859714e5b310711bf51b4",
+              "variants/linux-amd64": "2ed3ca6e0dec154fc0709eb41402f497a5fde2d229dcc15b26fba3510a6d4377"
+            },
+            "icon": "assets/icon.png",
+            "main": {},
+            "manifestVersion": "0.7.0",
+            "name": "fruit_slash",
+            "type": "ui_qml",
+            "version": "0.2.1",
+            "view": "qml/Main.qml"
+          }
+        },
         {
           "releasedAt": "2026-12-18T18:54:00Z",
           "publisherRef": "fruit_slash-v0.2.0",
