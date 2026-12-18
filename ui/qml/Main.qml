@@ -109,7 +109,7 @@ Item {
         for (var i = 0; i < ups.length && i < root.boostShort.length; i++) {
             if (ups[i] > 0) out.push({ icon: i, name: root.boostShort[i] + " ×" + ups[i] })
         }
-        if (root.fr.me && root.fr.me.maxHp > 1) out.push({ icon: 6, name: "Shield" })
+        if (root.fr.me && root.fr.me.maxHp > 2) out.push({ icon: 6, name: "Shield" })
         if ((root.fr.speedBoost || 0) > 0) out.push({ icon: 5, name: "Speed" })
         if ((root.fr.triggerBoost || 0) > 0) out.push({ icon: 7, name: "Trigger" })
         return out
@@ -528,38 +528,73 @@ Item {
             ctx.lineCap = "round"
             for (var n = 0; n < pings.length; n++) {
                 var g = pings[n]
-                var laserShot = g[3] === 1
                 var pang = ((g[4] || 0) & 255) * Math.PI / 128
                 var pdx = Math.cos(pang), pdy = Math.sin(pang)
-                if (laserShot) {
-                    var lx1 = g[0] - pdx * 22
-                    var ly1 = g[1] - pdy * 22
-                    var lx2 = g[0] + pdx * 28
-                    var ly2 = g[1] + pdy * 28
-                    ctx.strokeStyle = "#148a9a"
-                    ctx.lineWidth = 9
+                var wep = (g.length > 5) ? g[5] : ((g[3] === 1) ? 5 : 0)
+                var px = g[0], py = g[1], pr = Math.max(3, g[2] || 4)
+                if (wep === 5 || wep === 6) {
+                    var glow = wep === 6 ? "#c45cff" : "#148a9a"
+                    var core = wep === 6 ? "#ffa8ff" : "#5cf0ff"
+                    var tip = wep === 6 ? "#fff0ff" : "#e8ffff"
+                    var lx1 = px - pdx * (wep === 6 ? 26 : 22)
+                    var ly1 = py - pdy * (wep === 6 ? 26 : 22)
+                    var lx2 = px + pdx * (wep === 6 ? 34 : 28)
+                    var ly2 = py + pdy * (wep === 6 ? 34 : 28)
+                    ctx.strokeStyle = glow
+                    ctx.lineWidth = wep === 6 ? 11 : 9
                     ctx.globalAlpha = 0.4
                     ctx.beginPath(); ctx.moveTo(lx1, ly1); ctx.lineTo(lx2, ly2); ctx.stroke()
-                    ctx.strokeStyle = "#5cf0ff"
-                    ctx.lineWidth = 4.5
+                    ctx.strokeStyle = core
+                    ctx.lineWidth = wep === 6 ? 5.5 : 4.5
                     ctx.globalAlpha = 1
                     ctx.stroke()
-                    ctx.strokeStyle = "#e8ffff"
+                    ctx.strokeStyle = tip
                     ctx.lineWidth = 1.8
                     ctx.stroke()
+                } else if (wep === 1) {
+                    ctx.strokeStyle = "rgba(255,120,40,0.85)"
+                    ctx.lineWidth = 2.2
+                    ctx.beginPath()
+                    ctx.moveTo(px - pdx * 26, py - pdy * 26)
+                    ctx.lineTo(px + pdx * 10, py + pdy * 10)
+                    ctx.stroke()
+                    ctx.fillStyle = "#ff7a28"
+                    ctx.beginPath(); ctx.arc(px, py, Math.max(2.4, pr * 0.55), 0, Math.PI * 2); ctx.fill()
+                    ctx.fillStyle = "#ffe0b0"
+                    ctx.beginPath(); ctx.arc(px, py, 1.4, 0, Math.PI * 2); ctx.fill()
+                } else if (wep === 2 || wep === 4) {
+                    var pellet = wep === 4 ? "#d08040" : "#c45a18"
+                    var halo = wep === 4 ? "rgba(255,170,80,0.45)" : "rgba(255,140,50,0.4)"
+                    ctx.fillStyle = halo
+                    ctx.beginPath(); ctx.arc(px, py, Math.max(10, pr * 2.2), 0, Math.PI * 2); ctx.fill()
+                    ctx.fillStyle = pellet
+                    ctx.beginPath(); ctx.arc(px, py, Math.max(6, pr * 1.35), 0, Math.PI * 2); ctx.fill()
+                    ctx.fillStyle = "#ffe8c0"
+                    ctx.beginPath(); ctx.arc(px - 1.5, py - 1.5, Math.max(2, pr * 0.4), 0, Math.PI * 2); ctx.fill()
+                } else if (wep === 3) {
+                    ctx.strokeStyle = "rgba(220,230,255,0.75)"
+                    ctx.lineWidth = 2.4
+                    ctx.beginPath()
+                    ctx.moveTo(px - pdx * 16, py - pdy * 16)
+                    ctx.lineTo(px + pdx * 8, py + pdy * 8)
+                    ctx.stroke()
+                    ctx.fillStyle = "#d8e4ff"
+                    ctx.beginPath(); ctx.arc(px, py, Math.max(3.5, pr * 0.85), 0, Math.PI * 2); ctx.fill()
+                    ctx.fillStyle = "#ffffff"
+                    ctx.beginPath(); ctx.arc(px, py, 1.6, 0, Math.PI * 2); ctx.fill()
                 } else {
                     ctx.strokeStyle = "rgba(255,210,90,0.7)"
                     ctx.lineWidth = 3.4
                     ctx.beginPath()
-                    ctx.moveTo(g[0] - pdx * 20, g[1] - pdy * 20)
-                    ctx.lineTo(g[0] + pdx * 8, g[1] + pdy * 8)
+                    ctx.moveTo(px - pdx * 18, py - pdy * 18)
+                    ctx.lineTo(px + pdx * 6, py + pdy * 6)
                     ctx.stroke()
                     ctx.fillStyle = "rgba(255,210,80,0.5)"
-                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(7, g[2] * 1.85), 0, Math.PI * 2); ctx.fill()
+                    ctx.beginPath(); ctx.arc(px, py, Math.max(6, pr * 1.5), 0, Math.PI * 2); ctx.fill()
                     ctx.fillStyle = root.cPing
-                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(4.5, g[2] * 1.1), 0, Math.PI * 2); ctx.fill()
+                    ctx.beginPath(); ctx.arc(px, py, Math.max(4, pr * 1.0), 0, Math.PI * 2); ctx.fill()
                     ctx.fillStyle = "#fff6c8"
-                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(2.2, g[2] * 0.42), 0, Math.PI * 2); ctx.fill()
+                    ctx.beginPath(); ctx.arc(px, py, Math.max(2, pr * 0.4), 0, Math.PI * 2); ctx.fill()
                 }
             }
             ctx.globalAlpha = 1
@@ -567,7 +602,7 @@ Item {
             var me = f.me
             if (me) {
                 var mx = me.x, my = me.y, mr = me.r
-                if (me.maxHp > 1) {
+                if (me.maxHp > 2) {
                     var dome = mr * 2.9 + 6 * Math.sin(tick * 0.22)
                     ctx.fillStyle = "rgba(255,210,80,0.16)"
                     ctx.beginPath(); ctx.arc(mx, my, dome, 0, Math.PI * 2); ctx.fill()
@@ -601,19 +636,6 @@ Item {
                 var maxHp = Math.max(1, me.maxHp || 1)
                 var hpFrac = Math.min(1, hp / maxHp)
                 var hpCol = hpFrac > 0.35 ? "#5fbf7f" : root.cBad
-                var barW = 7
-                var barH = Math.max(28, psh * 0.42)
-                var barX = mx - psw / 2 - barW - 10
-                var barY = my - barH * 0.35
-                ctx.fillStyle = "rgba(10,8,8,0.85)"
-                ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2)
-                ctx.fillStyle = "#2a1212"
-                ctx.fillRect(barX, barY, barW, barH)
-                ctx.fillStyle = hpCol
-                ctx.fillRect(barX, barY + barH - barH * hpFrac, barW, barH * hpFrac)
-                ctx.strokeStyle = "#f4f7f6"
-                ctx.lineWidth = 1
-                ctx.strokeRect(barX, barY, barW, barH)
                 var headY = my - psh + mr * 0.92 - 14
                 var headW = Math.max(36, psw * 0.7)
                 ctx.fillStyle = "rgba(10,8,8,0.9)"
@@ -623,6 +645,7 @@ Item {
                 ctx.fillStyle = hpCol
                 ctx.fillRect(mx - headW / 2, headY, headW * hpFrac, 6)
                 ctx.strokeStyle = "#f4f7f6"
+                ctx.lineWidth = 1
                 ctx.strokeRect(mx - headW / 2, headY, headW, 6)
                 if (me.trace > 0) {
                     ctx.strokeStyle = root.cTrace
@@ -695,25 +718,6 @@ Item {
                         Text {
                             color: root.cGold; font.pixelSize: 12; font.bold: true
                             text: "Lv " + root.heldWepLv
-                        }
-                    }
-                }
-            }
-            Column {
-                spacing: 2
-                Layout.preferredWidth: 56
-                Layout.minimumWidth: 56
-                Layout.alignment: Qt.AlignVCenter
-                Text { color: root.cText; font.pixelSize: 10; font.bold: true
-                    text: root.fr && root.fr.me ? ("HP " + root.fr.me.hp + "/" + root.fr.me.maxHp) : "HP" }
-                Rectangle {
-                    width: 56; height: 8; radius: 3; color: "#2a1212"
-                    Rectangle {
-                        height: parent.height; radius: 3
-                        color: root.fr && root.fr.me && root.fr.me.maxHp && (root.fr.me.hp / root.fr.me.maxHp) > 0.35 ? root.cOk : root.cBad
-                        width: {
-                            if (!root.fr || !root.fr.me || !root.fr.me.maxHp) return 0
-                            return parent.width * Math.max(0, Math.min(1, root.fr.me.hp / root.fr.me.maxHp))
                         }
                     }
                 }
@@ -818,27 +822,41 @@ Item {
                     model: root.fr && root.fr.offered ? root.fr.offered.length : 0
                     delegate: Rectangle {
                         required property int index
-                        width: 200; height: 176; radius: 12
+                        width: 210; height: 200; radius: 12
                         color: root.cSurface; border.color: root.cAccent; border.width: 1
+                        Text {
+                            anchors { top: parent.top; right: parent.right; topMargin: 8; rightMargin: 12 }
+                            color: root.cHud
+                            font.pixelSize: 22
+                            font.bold: true
+                            text: (index + 1) + ""
+                        }
                         Column {
-                            anchors.fill: parent; anchors.margins: 14; spacing: 8
-                            Row {
-                                spacing: 8
-                                Item {
-                                    width: 32; height: 32; clip: true
-                                    Image {
-                                        source: "sprites/hud-icons.png"
-                                        x: -((root.fr && root.fr.offered) ? root.fr.offered[index] : 0) * 32
-                                        width: 256; height: 32
-                                        smooth: true
-                                    }
+                            anchors.fill: parent
+                            anchors.margins: 16
+                            anchors.topMargin: 20
+                            spacing: 8
+                            Item {
+                                width: 56; height: 56
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                clip: true
+                                Image {
+                                    source: "sprites/hud-icons.png"
+                                    x: -((root.fr && root.fr.offered) ? root.fr.offered[index] : 0) * 56
+                                    width: 448; height: 56
+                                    smooth: true
                                 }
-                                Text { color: root.cHud; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter; text: (index + 1) + "" }
                             }
-                            Text { color: root.cAccent; font.pixelSize: 16; font.bold: true; wrapMode: Text.Wrap; width: parent.width
-                                text: root.upName[root.fr.offered[index]] }
-                            Text { color: root.cHud; font.pixelSize: 13; wrapMode: Text.Wrap; width: parent.width
-                                text: root.upBlurb[root.fr.offered[index]] }
+                            Text {
+                                color: root.cAccent; font.pixelSize: 16; font.bold: true
+                                wrapMode: Text.Wrap; width: parent.width; horizontalAlignment: Text.AlignHCenter
+                                text: root.upName[root.fr.offered[index]]
+                            }
+                            Text {
+                                color: root.cHud; font.pixelSize: 13
+                                wrapMode: Text.Wrap; width: parent.width; horizontalAlignment: Text.AlignHCenter
+                                text: root.upBlurb[root.fr.offered[index]]
+                            }
                         }
                         MouseArea { anchors.fill: parent; onClicked: root.pick = index + 1 }
                     }

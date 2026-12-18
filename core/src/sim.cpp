@@ -380,6 +380,7 @@ void Sim::emitShot(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce,
     p.r = style == kPingLaser ? kLaserR : kPingR;
     p.dir = a;
     p.style = style;
+    p.wep = me.wep;
     if ((int)pings.size() < kMaxPings) pings.push_back(p);
     else {
         for (Ping& slot : pings) if (!slot.alive) { slot = p; return; }

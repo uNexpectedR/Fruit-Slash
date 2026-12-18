@@ -167,7 +167,8 @@ static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
     CHECK(spec().id == "peer-swarm", "spec id");
-    CHECK(spec().rulesVersion == 12, "rules %d", spec().rulesVersion);
+    CHECK(spec().rulesVersion == 13, "rules %d", spec().rulesVersion);
+    CHECK(Node{}.hp == 2 && Node{}.maxHp == 2, "start hp");
     CHECK(levelNeed(1) == 16, "need L1 %lld", (long long)levelNeed(1));
     CHECK(levelNeed(3) > levelNeed(1), "levels should cost more XP");
     CHECK(kWepDmg[kWepPistol] != kWepDmg[kWepLaser], "weapon damage should differ");

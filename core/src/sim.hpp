@@ -93,7 +93,7 @@ struct Node {
     int dir = kDirStill;
     int aim = 0;
     int wep = kWepPistol;
-    int64_t hp = 1, maxHp = 1;
+    int64_t hp = 2, maxHp = 2;
     int64_t dashLeft = 0, dashCd = 0, hurt = 0;
     int64_t trace = 0;
     bool moving = false;
@@ -112,6 +112,7 @@ struct Ping {
     int64_t dmg = 0, life = 0, pierce = 0, r = kPingR;
     int dir = kDirE;
     int style = kPingBullet;
+    int wep = 0;
     bool alive = false;
 };
 
