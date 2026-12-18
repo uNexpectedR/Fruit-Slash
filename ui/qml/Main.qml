@@ -116,6 +116,15 @@ Item {
     }
     readonly property int heldWep: (root.fr && root.fr.me && root.fr.me.wep) ? root.fr.me.wep : 0
     readonly property int heldWepLv: (root.fr && root.fr.me && root.fr.me.wepLv) ? root.fr.me.wepLv : 1
+    readonly property real hudHpFrac: {
+        if (!root.fr || !root.fr.me) return 1
+        var mx = root.fr.me.maxHp || 0
+        if (mx <= 0) return 1
+        var h = root.fr.me.hp || 0
+        if (h < 0) h = 0
+        if (h > mx) h = mx
+        return h / mx
+    }
 
     function startGame(scored) {
         root.forceActiveFocus()
@@ -626,13 +635,61 @@ Item {
     }
 
     Rectangle {
+        id: hpHud
+        visible: root.fr !== null && (root.screen === "play" || root.screen === "checking")
+        z: 100
+        x: 10
+        y: 6
+        width: 164
+        height: 52
+        radius: 8
+        color: "#1c2420"
+        border.color: "#ffffff"
+        border.width: 2
+        opacity: 1
+        clip: false
+        Column {
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 5
+            Text {
+                color: "#ffffff"
+                font.pixelSize: 14
+                font.bold: true
+                text: root.fr && root.fr.me ? ("HP  " + root.fr.me.hp + " / " + root.fr.me.maxHp) : "HP"
+            }
+            Rectangle {
+                width: parent.width
+                height: 14
+                radius: 4
+                color: "#2a1212"
+                border.color: "#ffffff"
+                border.width: 1
+                clip: false
+                Rectangle {
+                    x: 1
+                    y: 1
+                    height: parent.height - 2
+                    width: Math.max(0, (parent.width - 2) * root.hudHpFrac)
+                    radius: 3
+                    color: root.hudHpFrac > 0.35 ? "#5fbf7f" : root.cBad
+                    opacity: 1
+                }
+            }
+        }
+    }
+
+    Rectangle {
         id: topBar
         visible: root.fr !== null && (root.screen === "play" || root.screen === "checking")
+        z: 20
+        clip: false
+        opacity: 1
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: 62
-        color: "#e0101820"
+        color: "#c0182018"
         RowLayout {
-            anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+            anchors { fill: parent; leftMargin: 182; rightMargin: 12 }
             spacing: 12
             Rectangle {
                 radius: 8
@@ -666,22 +723,6 @@ Item {
                         Text {
                             color: root.cGold; font.pixelSize: 12; font.bold: true
                             text: "Lv " + root.heldWepLv
-                        }
-                    }
-                }
-            }
-            Column {
-                spacing: 2
-                Text { color: root.cText; font.pixelSize: 10; font.bold: true
-                    text: root.fr && root.fr.me ? ("HP " + root.fr.me.hp + "/" + root.fr.me.maxHp) : "HP" }
-                Rectangle {
-                    width: 56; height: 8; radius: 3; color: "#2a1212"
-                    Rectangle {
-                        height: parent.height; radius: 3
-                        color: root.fr && root.fr.me && root.fr.me.maxHp && (root.fr.me.hp / root.fr.me.maxHp) > 0.35 ? root.cOk : root.cBad
-                        width: {
-                            if (!root.fr || !root.fr.me || !root.fr.me.maxHp) return 0
-                            return parent.width * Math.max(0, Math.min(1, root.fr.me.hp / root.fr.me.maxHp))
                         }
                     }
                 }
