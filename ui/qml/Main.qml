@@ -461,9 +461,10 @@ Item {
                 var gw = Math.max(56, r * 4)
                 var gh = gw * (board.gunFh / board.gunFw)
                 var handY = y + destY + sh * 0.47
+                var screenRight = x + sw * 0.26
                 var rhx = x + (wantLeft ? 1 : -1) * sw * 0.26
                 var lhx = x + (wantLeft ? -1 : 1) * sw * 0.22
-                var spots = two ? [rhx, lhx] : [rhx]
+                var spots = two ? [rhx, lhx] : [screenRight]
                 for (var hi = 0; hi < spots.length; hi++) {
                     var hx = spots[hi]
                     var hy = handY + (two && hi === 1 ? 3 : 0)

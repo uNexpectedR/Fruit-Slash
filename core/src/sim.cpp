@@ -431,10 +431,13 @@ void Sim::fire() {
     const bool faceRight = C256[aim] >= 0;
     const int64_t rhx = faceRight ? -kHandRight : kHandRight;
     const int64_t lhx = faceRight ? kHandLeft : -kHandLeft;
+    const int64_t screenRight = kHandRight;
     const int64_t rx = clampW(me.x + rhx + fx);
     const int64_t ry = clampW(me.y + kHandY + fy);
     const int64_t lx = clampW(me.x + lhx + fx);
     const int64_t ly = clampW(me.y + kHandY + fy);
+    const int64_t sx = clampW(me.x + screenRight + fx);
+    const int64_t sy = clampW(me.y + kHandY + fy);
     if (dual) {
         if (shotgun && me.wep != kWepDualLaser) {
             emitSpread(aim, rx, ry, dmg, pierce, speed, life, style);
@@ -444,9 +447,9 @@ void Sim::fire() {
             emitShot(aim, lx, ly, dmg, pierce, speed, life, style);
         }
     } else if (shotgun) {
-        emitSpread(aim, rx, ry, dmg, pierce, speed, life, style);
+        emitSpread(aim, sx, sy, dmg, pierce, speed, life, style);
     } else {
-        emitShot(aim, rx, ry, dmg, pierce, speed, life, style);
+        emitShot(aim, sx, sy, dmg, pierce, speed, life, style);
     }
     if (up[kUpMesh] > 0) pulse((88 + 18 * up[kUpMesh]) * kU, 2 + up[kUpMesh]);
 }
