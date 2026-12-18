@@ -3,4 +3,3 @@
 .direnv/
 .nix-gc-roots/
 *.lgx
-!catalog/packages/*.lgx

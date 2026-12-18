@@ -4,23 +4,23 @@
 #include <cstdint>
 #include "logos_module_context.h"
 
-struct FruitSlashCorePrivate;
+struct PeerSwarmCorePrivate;
 
 /**
- * FruitSlashCoreImpl — Fruit Slash on gamekit (the Logos game SDK).
+ * PeerSwarmCoreImpl — Peer Swarm on gamekit (the Logos game SDK).
  *
- * The view only draws and sends the pointer. This module runs the rules, records the game,
+ * The view only draws and sends keys. This module runs the rules, records the game,
  * proves every chunk with proof of work, checks a finished game the way the gifter will,
  * and signs the claim (produce_auth). verify_auth is the gifter's side.
  *
  * Module glue rules: every public method returns a JSON string, no default arguments, at most
  * 4 arguments, no trailing comments on declarations.
  */
-class FruitSlashCoreImpl : public LogosModuleContext
+class PeerSwarmCoreImpl : public LogosModuleContext
 {
 public:
-    FruitSlashCoreImpl();
-    ~FruitSlashCoreImpl() override;
+    PeerSwarmCoreImpl();
+    ~PeerSwarmCoreImpl() override;
 
     std::string snapshot();
 
@@ -51,5 +51,5 @@ public:
     std::string claimStatus(const std::string& gameId);
 
 private:
-    FruitSlashCorePrivate* d;
+    PeerSwarmCorePrivate* d;
 };

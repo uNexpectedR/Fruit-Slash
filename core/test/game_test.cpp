@@ -1,49 +1,48 @@
-// Fruit Slash rules tests: integer determinism, three lives, endless give-up, claim refuse give-up.
-#include "fruit_slash.h"
+// Peer Swarm rules tests: integer determinism, replay, give-up, score hook, contact.
+#include "game.hpp"
 #include <climits>
 #include <cstdio>
 #include <string>
 #include <vector>
 
-using namespace fruit_slash;
+using namespace peer_swarm;
 static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL %s:%d ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 
 static const std::string kSeed(64, 'a');
 
-static int aim(const Game& g) {
-    int64_t best = INT64_MAX;
-    int in = packInput(kGridX / 2, kGridY / 2, false);
-    for (const Body& b : g.bodies()) {
-        if (!b.alive || b.sliced || b.kind == kBomb) continue;
-        const int64_t dx = b.x - g.px(), dy = b.y - g.py();
-        const int64_t d = dx * dx + dy * dy;
-        if (d < best) {
-            best = d;
-            in = packInput((int)(b.x * kGridX / kW), (int)(b.y * kGridY / kH), true);
-        }
-    }
-    return in;
+static int circle(int t) {
+    const int dirs[8] = {kDirE, kDirSE, kDirS, kDirSW, kDirW, kDirNW, kDirN, kDirNE};
+    return packInput(dirs[(t / 12) % 8], (t % 50) == 0, 0);
 }
 
-static void three_lives_miss() {
+static void pack_roundtrip() {
+    CHECK(unpackDir(packInput(3, true, 2)) == 3, "dir");
+    CHECK(unpackDash(packInput(3, true, 2)), "dash");
+    CHECK(unpackPick(packInput(3, true, 2)) == 2, "pick");
+    CHECK(packInput(8, true, 3) == kInputMax, "max %d", packInput(8, true, 3));
+}
+
+static void still_dies() {
     Game g(kSeed, Params::endlessDefaults());
-    CHECK(g.lives() == 3, "start lives %d", g.lives());
     for (int t = 0; t < 4000 && !g.over(); t++) {
-        const std::string e = g.step(packInput(2, 2, false), {});
-        CHECK(e.empty(), "miss-step: %s", e.c_str());
+        const std::string e = g.step(packInput(kDirStill, false, 0), {});
+        CHECK(e.empty(), "still-step: %s", e.c_str());
     }
-    CHECK(g.over(), "never ended after standing still");
-    CHECK(g.lives() == 0, "lives left %d", g.lives());
-    CHECK(g.why() == "miss" || g.why() == "time", "why %s", g.why().c_str());
+    CHECK(g.over(), "never died standing still");
+    CHECK(g.why() == "hit" || g.why() == "time", "why %s", g.why().c_str());
+    int64_t sc = 0;
+    CHECK(spec().score(g, sc) && sc == g.score(), "score hook");
+    CHECK(sc == g.sim().aliveTicks + g.sim().packetsGot * kTickHz, "score formula %lld", (long long)sc);
 }
 
 static void replay_matches() {
     Params p = Params::endlessDefaults();
     Game a(kSeed, p);
     std::vector<int> ins;
-    for (int t = 0; t < 600 && !a.over(); t++) {
-        const int in = aim(a);
+    for (int t = 0; t < 900 && !a.over(); t++) {
+        int in = circle(t);
+        if (a.sim().choosing) in = packInput(kDirE, false, 1);
         ins.push_back(in);
         const std::string e = a.step(in, {});
         CHECK(e.empty(), "play-step: %s", e.c_str());
@@ -53,32 +52,48 @@ static void replay_matches() {
         const std::string e = b.step(in, {});
         CHECK(e.empty(), "replay-step: %s", e.c_str());
     }
-    CHECK(a.tick() == b.tick() && a.score() == b.score() && a.lives() == b.lives()
-              && a.stateHash32() == b.stateHash32() && a.fruits() == b.fruits(),
-          "replay diverged score %lld/%lld lives %d/%d hash %08x/%08x",
-          (long long)a.score(), (long long)b.score(), a.lives(), b.lives(),
-          a.stateHash32(), b.stateHash32());
-    CHECK(a.score() >= 0, "negative score");
+    CHECK(a.tick() == b.tick() && a.score() == b.score() && a.stateHash32() == b.stateHash32()
+              && a.sim().packetsGot == b.sim().packetsGot && a.sim().level == b.sim().level,
+          "replay diverged score %lld/%lld hash %08x/%08x packets %lld/%lld",
+          (long long)a.score(), (long long)b.score(), a.stateHash32(), b.stateHash32(),
+          (long long)a.sim().packetsGot, (long long)b.sim().packetsGot);
 }
 
 static void give_up() {
     Game e(kSeed, Params::endlessDefaults());
     CHECK(e.step(kGiveUp, {}).empty(), "endless give-up refused");
     CHECK(e.over() && e.why() == "gave up", "endless why %s", e.why().c_str());
+    int64_t sc = 0;
+    CHECK(spec().score(e, sc), "gave-up score");
     Game c(kSeed, Params());
     CHECK(!c.step(kGiveUp, {}).empty(), "claim game took a give-up");
 }
 
+static void dash_iframes() {
+    Game g(kSeed, Params::endlessDefaults());
+    bool dashed = false;
+    for (int t = 0; t < 200 && !g.over(); t++) {
+        const bool dash = (t % 60) == 10;
+        if (dash) dashed = true;
+        const std::string e = g.step(packInput(kDirE, dash, 0), {});
+        CHECK(e.empty(), "dash-step: %s", e.c_str());
+        if (dash) CHECK(g.sim().me.dashLeft > 0 || g.sim().me.dashCd > 0, "dash did not arm");
+    }
+    CHECK(dashed, "never dashed");
+}
+
 static void claim_params() {
     Params p;
-    CHECK(!p.endless && p.goal == 20 && p.chunk == 5 && p.chunksNeeded() == 4, "claim defaults");
-    CHECK(kStartLives == 3, "lives");
+    CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
+    CHECK(spec().id == "peer-swarm", "spec id");
 }
 
 int main() {
-    three_lives_miss();
+    pack_roundtrip();
+    still_dies();
     replay_matches();
     give_up();
+    dash_iframes();
     claim_params();
     if (fails) { printf("%d failed\n", fails); return 1; }
     printf("ok\n");

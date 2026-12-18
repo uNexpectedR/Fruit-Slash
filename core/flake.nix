@@ -1,5 +1,5 @@
 {
-  description = "fruit_slash_core: Basecamp core module for Fruit Slash (on gamekit)";
+  description = "peer_swarm_core: Basecamp core module for Peer Swarm (on gamekit)";
 
   inputs = {
     # Pin matches https://docs.logos.co/core/build-modules/build-and-run-a-logos-core-module.md
