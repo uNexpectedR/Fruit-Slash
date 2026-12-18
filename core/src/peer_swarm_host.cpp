@@ -96,7 +96,7 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
         json pings = json::array();
         for (const Ping& p : s.pings) {
             if (!p.alive) continue;
-            pings.push_back({vx(p.x, ox, ww), vy(p.y, oy, hh), vr(p.r, ww)});
+            pings.push_back({vx(p.x, ox, ww), vy(p.y, oy, hh), vr(p.r, ww), p.style, p.dir});
         }
         json drops = json::array();
         for (const Packet& p : s.packets) {
@@ -147,6 +147,8 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
         out["level"] = s.level;
         out["wave"] = s.wave;
         out["packetsGot"] = s.packetsGot;
+        out["hits"] = s.hits;
+        out["kills"] = s.kills;
         out["score"] = s.score();
         out["choosing"] = s.choosing;
         out["offered"] = offered;

@@ -97,6 +97,7 @@ uint32_t Game::stateHash32() const {
     mix(sim_.aliveTicks);
     mix(sim_.packetsGot);
     mix(sim_.hits);
+    mix(sim_.kills);
     mix(sim_.xp);
     mix(sim_.level);
     mix(sim_.wave);
@@ -126,6 +127,7 @@ json Game::summary() const {
         {"score", sim_.score()},
         {"packets", sim_.packetsGot},
         {"hits", sim_.hits},
+        {"kills", sim_.kills},
         {"seconds", sim_.aliveTicks / kTickHz},
         {"level", sim_.level},
         {"wave", sim_.wave},

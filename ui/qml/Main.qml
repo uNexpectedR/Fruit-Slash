@@ -1,8 +1,8 @@
 // Peer Swarm on gamekit: peer_swarm_core is a gk::Host. This view draws the grid and
 // sends keys. Rules, record, proof of work, check and claim live in the core.
 //
-// WASD / arrows move. Space or Shift dashes (i-frames). Pistol auto-fires. Cops chase.
-// Map weapons and boosts. Score is hits. Level up: pick 1 of 3. R / Enter restarts.
+// WASD / arrows move. Space or Shift dashes (i-frames). Pistol auto-fires. Cops chase in groups.
+// Park grass, a line in the grass behind you. Score is hits plus kills. R / Enter restarts.
 
 import QtQuick
 import QtQuick.Controls
@@ -18,7 +18,7 @@ Item {
 
     function tok(v, fb) { return (v === undefined || v === null) ? fb : v }
     readonly property var pal: (typeof Theme !== "undefined" && Theme.palette) ? Theme.palette : ({})
-    readonly property color cBg: tok(pal.background, "#070b12")
+    readonly property color cBg: tok(pal.background, "#143018")
     readonly property color cSurface: tok(pal.surface, "#101820")
     readonly property color cRaised: tok(pal.surfaceRaised, "#18222c")
     readonly property color cText: tok(pal.text, "#e8f4f2")
@@ -29,10 +29,15 @@ Item {
     readonly property color cOk: tok(pal.success, "#5fbf7f")
     readonly property color cBad: tok(pal.error, "#ef6f6c")
     readonly property color cPing: "#f2d36b"
-    readonly property color cTrail: "#2aa8c8"
+    readonly property color cTrail: "#d8e05a"
+    readonly property color cTrailDirt: "#6b5a32"
+    readonly property color cGrass: "#3d9a4a"
+    readonly property color cGrassDark: "#2e7a38"
+    readonly property color cGrassLite: "#54b05a"
     readonly property color cPacket: "#8cff6a"
     readonly property color cTrace: "#ff6b4a"
-    readonly property color cSkin: "#e0b089"
+    readonly property color cSkin: "#c9a07a"
+    readonly property color cGold: "#c9a227"
     readonly property var upName: ["Waku Relay", "Onion Routing", "ZK Shield", "Mesh Burst", "Bandwidth Boost"]
     readonly property var upBlurb: [
         "Shots fire faster and hit harder.",
@@ -41,7 +46,7 @@ Item {
         "Each shot pulses damage around you.",
         "Move quicker. Dash comes back sooner."
     ]
-    readonly property var wepName: ["Pistol", "SMG", "Shotgun", "Rifle"]
+    readonly property var wepName: ["Pistol", "Machine gun", "Shotgun", "Dual guns", "Dual shotguns", "Laser", "Dual lasers"]
     readonly property var boostName: ["Speed", "Shield", "Dash", "Trigger"]
     readonly property var dirX: [0, 0, 0.7, 1, 0.7, 0, -0.7, -1, -0.7]
     readonly property var dirY: [0, -1, -0.7, 0, 0.7, 1, 0.7, 0, -0.7]
@@ -215,32 +220,76 @@ Item {
         onPaint: {
             var ctx = getContext("2d")
             var w = width, h = height
-            ctx.fillStyle = root.cBg
+            ctx.fillStyle = root.cGrass
             ctx.fillRect(0, 0, w, h)
             var f = root.fr
             if (!f) return
             var world = f.world || { x: 0, y: 0, s: w, grid: 40 }
-            var step = Math.max(16, world.grid || 40)
-            ctx.strokeStyle = root.cLine
-            ctx.lineWidth = 1
-            ctx.beginPath()
+            var step = Math.max(22, world.grid || 40)
             var gx0 = world.x % step; if (gx0 > 0) gx0 -= step
             var gy0 = world.y % step; if (gy0 > 0) gy0 -= step
-            for (var x = gx0; x <= w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h) }
-            for (var y = gy0; y <= h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y) }
-            ctx.stroke()
-            ctx.strokeStyle = "#243040"
-            ctx.lineWidth = 2
+            ctx.fillStyle = root.cGrassDark
+            ctx.globalAlpha = 0.22
+            for (var gy = gy0; gy <= h; gy += step) {
+                ctx.fillRect(0, gy, w, Math.max(2, step * 0.18))
+            }
+            ctx.fillStyle = root.cGrassLite
+            ctx.globalAlpha = 0.16
+            for (var gx = gx0; gx <= w; gx += step) {
+                ctx.fillRect(gx, 0, Math.max(2, step * 0.12), h)
+            }
+            ctx.globalAlpha = 1
+            var tuft = Math.max(28, step)
+            var tx0 = world.x % tuft; if (tx0 > 0) tx0 -= tuft
+            var ty0 = world.y % tuft; if (ty0 > 0) ty0 -= tuft
+            ctx.fillStyle = "#2a6e34"
+            for (var txx = tx0; txx <= w + tuft; txx += tuft) {
+                for (var tyy = ty0; tyy <= h + tuft; tyy += tuft) {
+                    var hx = Math.floor((txx - world.x) / tuft)
+                    var hy = Math.floor((tyy - world.y) / tuft)
+                    var hv = (hx * 131 + hy * 97 + (hx * hy) * 13) % 11
+                    if (hv > 6) {
+                        ctx.globalAlpha = 0.35
+                        ctx.beginPath()
+                        ctx.arc(txx + 8, tyy + 10, 9, 0, Math.PI * 2)
+                        ctx.fill()
+                    } else if (hv < 2) {
+                        ctx.globalAlpha = 0.55
+                        ctx.beginPath()
+                        ctx.arc(txx + 6, tyy + 8, 3.2, 0, Math.PI * 2)
+                        ctx.fill()
+                    }
+                }
+            }
+            ctx.globalAlpha = 1
+            ctx.strokeStyle = "#1f5a28"
+            ctx.lineWidth = 3
             ctx.strokeRect(world.x, world.y, world.s, world.s)
 
             var tr = f.trail || []
             if (tr.length >= 4) {
-                ctx.strokeStyle = root.cTrail
-                ctx.lineWidth = 3
+                ctx.lineCap = "round"
+                ctx.lineJoin = "round"
+                ctx.strokeStyle = root.cTrailDirt
+                ctx.lineWidth = 14
                 ctx.globalAlpha = 0.55
                 ctx.beginPath()
                 ctx.moveTo(tr[0], tr[1])
                 for (var i = 2; i < tr.length; i += 2) ctx.lineTo(tr[i], tr[i + 1])
+                ctx.stroke()
+                ctx.strokeStyle = root.cTrail
+                ctx.lineWidth = 6
+                ctx.globalAlpha = 0.95
+                ctx.beginPath()
+                ctx.moveTo(tr[0], tr[1])
+                for (var i2 = 2; i2 < tr.length; i2 += 2) ctx.lineTo(tr[i2], tr[i2 + 1])
+                ctx.stroke()
+                ctx.strokeStyle = "#f4f7c8"
+                ctx.lineWidth = 2
+                ctx.globalAlpha = 0.8
+                ctx.beginPath()
+                ctx.moveTo(tr[0], tr[1])
+                for (var i3 = 2; i3 < tr.length; i3 += 2) ctx.lineTo(tr[i3], tr[i3 + 1])
                 ctx.stroke()
                 ctx.globalAlpha = 1
             }
@@ -268,28 +317,37 @@ Item {
                 var L = loot[li]
                 var lx = L[0], ly = L[1], lr = Math.max(6, L[2])
                 var isWep = L[3] === 0
+                var lid = L[4] || 0
+                var laserDrop = isWep && (lid === 5 || lid === 6)
+                var shieldDrop = !isWep
                 ctx.globalAlpha = 0.22
-                ctx.fillStyle = isWep ? "#d4b24a" : "#3ee0c0"
-                ctx.beginPath(); ctx.arc(lx, ly, lr + 4, 0, Math.PI * 2); ctx.fill()
+                ctx.fillStyle = laserDrop ? "#5cf0ff" : (isWep ? "#d4b24a" : "#7ee8d4")
+                ctx.beginPath(); ctx.arc(lx, ly, lr + 5, 0, Math.PI * 2); ctx.fill()
                 ctx.globalAlpha = 1
-                ctx.fillStyle = isWep ? "#c9a227" : "#1f6f62"
+                ctx.fillStyle = laserDrop ? "#148a9a" : (isWep ? "#c9a227" : "#1f6f62")
                 ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.fill()
-                ctx.strokeStyle = isWep ? "#f3e0a8" : "#7ee8d4"
+                ctx.strokeStyle = laserDrop ? "#a8f6ff" : (isWep ? "#f3e0a8" : "#7ee8d4")
                 ctx.lineWidth = 1.5
                 ctx.stroke()
                 ctx.strokeStyle = "#f4f7f6"
                 ctx.lineWidth = 2
                 ctx.beginPath()
-                if (isWep) {
+                if (shieldDrop) {
+                    ctx.arc(lx, ly, lr * 0.45, 0, Math.PI * 2)
+                    ctx.moveTo(lx, ly - lr * 0.7)
+                    ctx.lineTo(lx, ly + lr * 0.7)
+                    ctx.moveTo(lx - lr * 0.7, ly)
+                    ctx.lineTo(lx + lr * 0.7, ly)
+                } else if (lid === 3 || lid === 4 || lid === 6) {
+                    ctx.moveTo(lx - lr * 0.5, ly - lr * 0.2)
+                    ctx.lineTo(lx + lr * 0.45, ly - lr * 0.2)
+                    ctx.moveTo(lx - lr * 0.5, ly + lr * 0.22)
+                    ctx.lineTo(lx + lr * 0.45, ly + lr * 0.22)
+                } else {
                     ctx.moveTo(lx - lr * 0.45, ly)
                     ctx.lineTo(lx + lr * 0.5, ly)
                     ctx.moveTo(lx - lr * 0.2, ly)
                     ctx.lineTo(lx - lr * 0.2, ly + lr * 0.35)
-                } else {
-                    ctx.moveTo(lx, ly - lr * 0.4)
-                    ctx.lineTo(lx, ly + lr * 0.4)
-                    ctx.moveTo(lx - lr * 0.4, ly)
-                    ctx.lineTo(lx + lr * 0.4, ly)
                 }
                 ctx.stroke()
             }
@@ -301,62 +359,122 @@ Item {
                 if (a < 0 || a > 8) a = d
                 var fx = root.dirX[a] || 0, fy = root.dirY[a] || 0
                 var swing = moving ? Math.sin(tick * 0.42) : 0
-                var leg = r * 0.5 * swing
+                var leg = r * 0.48 * swing
+                var hx = x, hy = y - r * 0.78
+                var hr = Math.max(4.5, r * 0.46)
                 ctx.lineCap = "round"
-                ctx.strokeStyle = cop ? "#070b14" : "#141414"
-                ctx.lineWidth = Math.max(2, r * 0.28)
+                ctx.lineJoin = "round"
+                ctx.fillStyle = "rgba(20,40,18,0.28)"
+                ctx.beginPath(); ctx.arc(x, y + r * 1.05, r * 0.55, 0, Math.PI * 2); ctx.fill()
+                ctx.strokeStyle = cop ? "#0b1220" : "#14110e"
+                ctx.lineWidth = Math.max(2.4, r * 0.3)
                 ctx.beginPath()
-                ctx.moveTo(x - r * 0.12, y + r * 0.15)
-                ctx.lineTo(x - r * 0.38 + (moving ? -leg : 0), y + r * 1.12)
-                ctx.moveTo(x + r * 0.12, y + r * 0.15)
-                ctx.lineTo(x + r * 0.38 + (moving ? leg : 0), y + r * 1.12)
+                ctx.moveTo(x - r * 0.1, y + r * 0.2)
+                ctx.lineTo(x - r * 0.32 + (moving ? -leg : 0), y + r * 1.18)
+                ctx.moveTo(x + r * 0.1, y + r * 0.2)
+                ctx.lineTo(x + r * 0.32 + (moving ? leg : 0), y + r * 1.18)
                 ctx.stroke()
-                var body = cop ? (kind === 2 ? "#101828" : "#1a2748") : "#2c2c2c"
-                ctx.fillStyle = body
+                ctx.fillStyle = cop ? "#0c1424" : "#1a1614"
                 ctx.beginPath()
-                ctx.moveTo(x - r * 0.42, y - r * 0.15)
-                ctx.lineTo(x + r * 0.42, y - r * 0.15)
-                ctx.lineTo(x + r * 0.34, y + r * 0.55)
-                ctx.lineTo(x - r * 0.34, y + r * 0.55)
-                ctx.closePath()
-                ctx.fill()
+                ctx.moveTo(x - r * 0.38, y + r * 0.95)
+                ctx.lineTo(x - r * 0.22, y + r * 0.4)
+                ctx.lineTo(x + r * 0.22, y + r * 0.4)
+                ctx.lineTo(x + r * 0.38, y + r * 0.95)
+                ctx.closePath(); ctx.fill()
+                var vest = cop ? (kind === 2 ? "#101828" : "#1a2748") : "#1c1c1e"
+                ctx.fillStyle = vest
+                ctx.beginPath()
+                ctx.moveTo(x - r * 0.5, y - r * 0.18)
+                ctx.lineTo(x + r * 0.5, y - r * 0.18)
+                ctx.lineTo(x + r * 0.4, y + r * 0.58)
+                ctx.lineTo(x - r * 0.4, y + r * 0.58)
+                ctx.closePath(); ctx.fill()
                 if (cop) {
                     ctx.fillStyle = "#2f6ad4"
-                    ctx.fillRect(x - r * 0.42, y - r * 0.02, r * 0.84, r * 0.22)
-                    ctx.fillStyle = "#d8dee8"
-                    ctx.fillRect(x - r * 0.08, y + r * 0.08, r * 0.16, r * 0.16)
-                }
-                ctx.strokeStyle = cop ? "#0d1528" : "#1a1a1a"
-                ctx.lineWidth = Math.max(2, r * 0.22)
-                ctx.beginPath()
-                ctx.moveTo(x, y)
-                ctx.lineTo(x - r * 0.55 + (moving ? leg * 0.4 : 0), y + r * 0.35)
-                ctx.moveTo(x, y)
-                ctx.lineTo(x + r * 0.55 + (moving ? -leg * 0.4 : 0), y + r * 0.35)
-                ctx.stroke()
-                if (gun) {
-                    ctx.strokeStyle = "#c5c9ce"
-                    ctx.lineWidth = Math.max(2.2, r * 0.22)
-                    ctx.beginPath()
-                    ctx.moveTo(x + fx * r * 0.35, y - r * 0.05 + fy * r * 0.15)
-                    ctx.lineTo(x + fx * r * 1.45, y - r * 0.05 + fy * r * 1.05)
+                    ctx.fillRect(x - r * 0.5, y - r * 0.02, r, r * 0.18)
+                    ctx.fillStyle = "#cfd6e4"
+                    ctx.beginPath(); ctx.arc(x, y + r * 0.18, r * 0.11, 0, Math.PI * 2); ctx.fill()
+                    ctx.strokeStyle = "#8a93a4"
+                    ctx.lineWidth = 1
                     ctx.stroke()
-                    ctx.fillStyle = "#8a9098"
+                } else {
+                    ctx.fillStyle = root.cGold
                     ctx.beginPath()
-                    ctx.arc(x + fx * r * 1.45, y - r * 0.05 + fy * r * 1.05, Math.max(1.5, r * 0.12), 0, Math.PI * 2)
-                    ctx.fill()
+                    ctx.moveTo(x - r * 0.52, y - r * 0.2)
+                    ctx.lineTo(x - r * 0.08, y - r * 0.2)
+                    ctx.lineTo(x - r * 0.14, y + r * 0.12)
+                    ctx.lineTo(x - r * 0.48, y + r * 0.08)
+                    ctx.closePath(); ctx.fill()
+                    ctx.fillStyle = "#8a5a18"
+                    ctx.fillRect(x - r * 0.48, y - r * 0.04, r * 0.34, r * 0.08)
+                }
+                ctx.lineWidth = Math.max(2.6, r * 0.26)
+                ctx.strokeStyle = cop ? "#152038" : "#2a241c"
+                ctx.beginPath()
+                ctx.moveTo(x - r * 0.12, y - r * 0.02)
+                ctx.lineTo(x - r * 0.62 + (moving ? leg * 0.25 : 0), y + r * 0.38)
+                ctx.stroke()
+                ctx.strokeStyle = cop ? "#0e1628" : root.cGold
+                ctx.beginPath()
+                ctx.moveTo(x + r * 0.12, y - r * 0.02)
+                ctx.lineTo(x + r * 0.62 + (moving ? -leg * 0.25 : 0), y + r * 0.38)
+                ctx.stroke()
+                if (gun >= 0) {
+                    var dual = gun === 3 || gun === 4 || gun === 6
+                    var laserGun = gun === 5 || gun === 6
+                    var barrels = dual ? [-0.22, 0.22] : [0]
+                    for (var bi = 0; bi < barrels.length; bi++) {
+                        var side = barrels[bi]
+                        var px = -fy * r * side, py = fx * r * side
+                        var gx0 = x + fx * r * 0.4 + px, gy0 = y - r * 0.02 + fy * r * 0.12 + py
+                        var gx1 = x + fx * r * 1.55 + px, gy1 = y - r * 0.02 + fy * r * 1.12 + py
+                        ctx.strokeStyle = laserGun ? "#0a4a52" : "#2a2c30"
+                        ctx.lineWidth = Math.max(3, r * 0.28)
+                        ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx1, gy1); ctx.stroke()
+                        ctx.strokeStyle = laserGun ? "#5cf0ff" : "#c9ccd1"
+                        ctx.lineWidth = Math.max(1.6, r * 0.14)
+                        ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx1, gy1); ctx.stroke()
+                        ctx.fillStyle = laserGun ? "#8ff6ff" : "#8a9098"
+                        ctx.beginPath(); ctx.arc(gx1, gy1, Math.max(1.6, r * 0.12), 0, Math.PI * 2); ctx.fill()
+                    }
                 }
                 ctx.fillStyle = root.cSkin
-                ctx.beginPath(); ctx.arc(x, y - r * 0.72, r * 0.4, 0, Math.PI * 2); ctx.fill()
+                ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill()
+                ctx.fillStyle = cop ? "#12161e" : "#1a1512"
+                ctx.beginPath()
+                ctx.moveTo(hx - hr * 0.95, hy - hr * 0.1)
+                ctx.quadraticCurveTo(hx, hy - hr * 1.55, hx + hr * 0.95, hy - hr * 0.1)
+                ctx.lineTo(hx + hr * 0.7, hy - hr * 0.35)
+                ctx.lineTo(hx + hr * 0.15, hy - hr * 0.95)
+                ctx.lineTo(hx - hr * 0.2, hy - hr * 0.55)
+                ctx.lineTo(hx - hr * 0.75, hy - hr * 0.35)
+                ctx.closePath(); ctx.fill()
+                ctx.fillStyle = "#07080a"
+                ctx.fillRect(hx - hr * 0.82, hy - hr * 0.12, hr * 1.64, hr * 0.34)
+                if (!cop) {
+                    ctx.strokeStyle = root.cGold
+                    ctx.lineWidth = 1.2
+                    ctx.beginPath()
+                    ctx.moveTo(hx - hr * 0.82, hy - hr * 0.12)
+                    ctx.lineTo(hx + hr * 0.82, hy - hr * 0.12)
+                    ctx.stroke()
+                }
+                ctx.fillStyle = cop ? "#1a2748" : "#2a2018"
+                ctx.beginPath()
+                ctx.moveTo(hx - hr * 0.12, hy + hr * 0.45)
+                ctx.lineTo(hx + hr * 0.12, hy + hr * 0.45)
+                ctx.lineTo(hx, hy + hr * 0.82)
+                ctx.closePath(); ctx.fill()
                 if (cop) {
                     ctx.fillStyle = "#0a1020"
-                    ctx.fillRect(x - r * 0.42, y - r * 1.12, r * 0.84, r * 0.28)
+                    ctx.beginPath()
+                    ctx.moveTo(hx - hr * 1.05, hy - hr * 0.35)
+                    ctx.lineTo(hx + hr * 1.05, hy - hr * 0.35)
+                    ctx.lineTo(hx + hr * 0.85, hy - hr * 0.72)
+                    ctx.lineTo(hx - hr * 0.85, hy - hr * 0.72)
+                    ctx.closePath(); ctx.fill()
                     ctx.fillStyle = "#2f6ad4"
-                    ctx.fillRect(x - r * 0.18, y - r * 0.96, r * 0.36, r * 0.1)
-                } else {
-                    ctx.fillStyle = "#0a0a0a"
-                    ctx.fillRect(x - r * 0.34, y - r * 0.82, r * 0.68, r * 0.16)
-                    ctx.fillRect(x - r * 0.05, y - r * 0.8, r * 0.1, r * 0.08)
+                    ctx.fillRect(hx - hr * 0.28, hy - hr * 0.58, hr * 0.56, hr * 0.16)
                 }
             }
 
@@ -365,7 +483,7 @@ Item {
             for (var j = 0; j < ens.length; j++) {
                 var e = ens[j]
                 ctx.globalAlpha = e[6] ? 0.7 : 1
-                drawHuman(e[0], e[1], e[2], e[7] || 0, true, tick + j * 3, true, e[3], e[7] || 0, false)
+                drawHuman(e[0], e[1], e[2], e[7] || 0, true, tick + j * 3, true, e[3], e[7] || 0, -1)
                 ctx.globalAlpha = 1
                 if (e[5] > 0) {
                     ctx.fillStyle = "#1a1010"
@@ -376,12 +494,28 @@ Item {
             }
 
             var pings = f.pings || []
-            ctx.fillStyle = root.cPing
-            ctx.strokeStyle = "#fff3c0"
-            ctx.lineWidth = 1
             for (var n = 0; n < pings.length; n++) {
                 var g = pings[n]
-                ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(2, g[2] * 0.7), 0, Math.PI * 2); ctx.fill()
+                var laserShot = g[3] === 1
+                var pd = g[4] || 3
+                if (pd < 0 || pd > 8) pd = 3
+                if (laserShot) {
+                    var lx1 = g[0] - (root.dirX[pd] || 0) * 10
+                    var ly1 = g[1] - (root.dirY[pd] || 0) * 10
+                    var lx2 = g[0] + (root.dirX[pd] || 0) * 14
+                    var ly2 = g[1] + (root.dirY[pd] || 0) * 14
+                    ctx.strokeStyle = "#5cf0ff"
+                    ctx.lineWidth = 3
+                    ctx.globalAlpha = 0.95
+                    ctx.beginPath(); ctx.moveTo(lx1, ly1); ctx.lineTo(lx2, ly2); ctx.stroke()
+                    ctx.strokeStyle = "#e8ffff"
+                    ctx.lineWidth = 1.2
+                    ctx.stroke()
+                    ctx.globalAlpha = 1
+                } else {
+                    ctx.fillStyle = root.cPing
+                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(2, g[2] * 0.7), 0, Math.PI * 2); ctx.fill()
+                }
             }
 
             var me = f.me
@@ -401,7 +535,7 @@ Item {
                     ctx.beginPath(); ctx.arc(mx, my, mr + 12, 0, Math.PI * 2); ctx.stroke()
                     ctx.globalAlpha = 1
                 }
-                drawHuman(mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0, me.aim || me.dir || 0, true)
+                drawHuman(mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0, me.aim || me.dir || 0, me.wep === undefined ? 0 : me.wep)
                 if (me.trace > 0) {
                     ctx.strokeStyle = root.cTrace
                     ctx.globalAlpha = Math.min(0.8, me.trace / 80)
@@ -424,7 +558,9 @@ Item {
             anchors { fill: parent; margins: 10 }
             spacing: 5
             Text { color: root.cText; font.pixelSize: 15; font.bold: true
-                text: root.fr ? ("Score " + root.fr.score + "  ·  L" + root.fr.level + "  ·  wave " + root.fr.wave) : "" }
+                text: root.fr ? ("Score " + root.fr.score + "  ·  hits " + (root.fr.hits || 0) + "  ·  kills " + (root.fr.kills || 0)) : "" }
+            Text { color: root.cSub; font.pixelSize: 12
+                text: root.fr ? ("L" + root.fr.level + "  ·  wave " + root.fr.wave) : "" }
             Rectangle { Layout.fillWidth: true; height: 7; radius: 4; color: root.cRaised
                 Rectangle { height: parent.height; radius: 4; color: root.cAccent
                     width: root.fr && root.fr.need ? parent.width * Math.min(1, root.fr.xp / root.fr.need) : 0 } }
@@ -510,11 +646,11 @@ Item {
                 Text {
                     Layout.fillWidth: true; color: root.cSub; font.pixelSize: 14; wrapMode: Text.Wrap; textFormat: Text.StyledText
                     visible: root.screen === "start" || root.screen === "starting"
-                    text: "A small runner in <font color='" + root.cAccent + "'>black sunglasses</font>. "
-                        + "<b>WASD</b> or arrows move. <b>Space</b> or Shift dashes (i-frames, then a cooldown). "
-                        + "You start with a pistol that fires at the nearest cop on its own.<br><br>"
-                        + "Black-and-blue <b>police</b> chase you from the edges. Weapons and boosts spawn on the map — walk over them.<br><br>"
-                        + "Score only grows when you <b>hit</b> someone. Packets are still XP: level up, then pick <b>1 of 3</b>."
+                    text: "A small runner in <font color='" + root.cAccent + "'>black sunglasses</font> on park grass. "
+                        + "<b>WASD</b> or arrows move — you leave a line in the grass. <b>Space</b> or Shift dashes.<br><br>"
+                        + "You start with a pistol. Walk over <b>shotgun, machine gun, dual guns, dual shotguns, laser, dual lasers</b>. "
+                        + "A <b>shield</b> drop bursts around you. Police arrive in groups.<br><br>"
+                        + "Score grows when you <b>hit</b> someone and when you <b>kill</b> them. Packets are XP: level up, pick <b>1 of 3</b>."
                 }
                 Text {
                     Layout.fillWidth: true; color: root.cSub; font.pixelSize: 14; wrapMode: Text.Wrap
@@ -612,7 +748,7 @@ Item {
                 }
             }
             Text { visible: !(root.scores.entries && root.scores.entries.length); color: root.cSub; font.pixelSize: 13; Layout.fillWidth: true; wrapMode: Text.Wrap
-                text: "No scores yet. Land some hits." }
+                text: "No scores yet. Land hits. Take them down." }
         }
     }
 }

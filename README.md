@@ -1,17 +1,17 @@
 # Peer Swarm
 
-A Logos-themed auto-shooter for [Logos Basecamp](https://docs.logos.co), built on [gamekit](https://github.com/vpavlin/gamekit). You are a small runner in black sunglasses. Cops chase. You start with a pistol.
+A Logos-themed auto-shooter for [Logos Basecamp](https://docs.logos.co), built on [gamekit](https://github.com/vpavlin/gamekit). You are a small runner in black sunglasses on park grass. Cops chase in groups. You start with a pistol.
 
 ## Play
 
-**WASD** or arrows move. **Space** or **Shift** dashes (i-frames, then a cooldown). Black-and-blue police spawn from the edges in escalating waves and pursue.
+**WASD** or arrows move. You leave a **line in the grass**. **Space** or **Shift** dashes (i-frames, then a cooldown). Black-and-blue police arrive in **groups** from the edges.
 
 - You start with a **pistol** that fires at the nearest cop on its own.
-- **Weapons and boosts** spawn on the map — walk over them (Pistol, SMG, Shotgun, Rifle; Speed, Shield, Dash, Trigger).
+- **Drops** on the map: shotgun, machine gun, dual guns, dual shotguns, laser, dual lasers. A **shield** drop heals and explodes around you.
 - **Relay Trail** — while you move, the path you leave damages and slows.
 - **Trace** — stand still and Trace builds; the swarm speeds up.
 - **Packets** — XP. Level up pauses the run: pick **1 of 3** from Waku Relay, Onion Routing, ZK Shield, Mesh Burst, Bandwidth Boost.
-- Score only grows when you **hit** someone. **R** or **Enter** restarts immediately.
+- Score grows when you **hit** someone and when you **kill** them. **R** or **Enter** restarts immediately.
 
 ## Install in Basecamp
 

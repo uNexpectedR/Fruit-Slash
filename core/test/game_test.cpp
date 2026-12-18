@@ -33,7 +33,9 @@ static void still_dies() {
     CHECK(g.why() == "hit" || g.why() == "time", "why %s", g.why().c_str());
     int64_t sc = 0;
     CHECK(spec().score(g, sc) && sc == g.score(), "score hook");
-    CHECK(sc == g.sim().hits, "score formula %lld want hits %lld", (long long)sc, (long long)g.sim().hits);
+    CHECK(sc == g.sim().hits + g.sim().kills * kKillScore,
+          "score formula %lld want hits %lld + kills %lld",
+          (long long)sc, (long long)g.sim().hits, (long long)g.sim().kills);
 }
 
 static void replay_matches() {
@@ -86,23 +88,63 @@ static void hits_score() {
     Params p = Params::endlessDefaults();
     Game g(kSeed, p);
     int64_t last = 0;
-    bool sawHit = false;
+    bool sawHit = false, sawKill = false;
     for (int t = 0; t < 1800 && !g.over(); t++) {
         const std::string e = g.step(circle(t), {});
         CHECK(e.empty(), "hit-step: %s", e.c_str());
-        CHECK(g.score() == g.sim().hits, "score drifted from hits");
+        CHECK(g.score() == g.sim().hits + g.sim().kills * kKillScore, "score drifted from hits+kills");
         CHECK(g.score() >= last, "score dropped");
         if (g.sim().hits > 0) sawHit = true;
+        if (g.sim().kills > 0) sawKill = true;
         last = g.score();
     }
     CHECK(sawHit, "never landed a hit");
+    CHECK(sawKill, "never got a kill");
     CHECK(g.sim().me.wep == kWepPistol || g.sim().me.wep >= 0, "weapon %d", g.sim().me.wep);
+}
+
+static void groups_spawn() {
+    Params p = Params::endlessDefaults();
+    Game g(kSeed, p);
+    int live = 0, maxLive = 0;
+    for (int t = 0; t < 200 && !g.over(); t++) {
+        CHECK(g.step(packInput(kDirE, false, 0), {}).empty(), "group-step");
+        live = 0;
+        for (const Enemy& e : g.sim().enemies) if (e.alive) live++;
+        if (live > maxLive) maxLive = live;
+    }
+    CHECK(maxLive >= 3, "cops never arrived as a group (%d live)", maxLive);
+}
+
+static void loot_drops() {
+    Params p = Params::endlessDefaults();
+    Game g(kSeed, p);
+    bool sawWep = false, sawShield = false, sawDual = false, sawLaser = false;
+    for (int t = 0; t < 4000 && !g.over(); t++) {
+        CHECK(g.step(circle(t), {}).empty(), "loot-step");
+        for (const Pickup& pk : g.sim().pickups) {
+            if (!pk.alive) continue;
+            if (pk.kind == kPickWeapon && pk.id >= 1 && pk.id < kWeapons) {
+                sawWep = true;
+                if (pk.id == kWepDualGun || pk.id == kWepDualShot || pk.id == kWepDualLaser) sawDual = true;
+                if (pk.id == kWepLaser || pk.id == kWepDualLaser) sawLaser = true;
+            }
+            if (pk.kind == kPickBoost && pk.id == kBoostShield) sawShield = true;
+        }
+        if (g.sim().me.wep == kWepLaser || g.sim().me.wep == kWepDualLaser) sawLaser = true;
+        if (g.sim().me.wep == kWepDualGun || g.sim().me.wep == kWepDualShot || g.sim().me.wep == kWepDualLaser) sawDual = true;
+    }
+    CHECK(kWeapons == 7, "weapon count %d", kWeapons);
+    CHECK(sawWep, "never saw a weapon drop");
+    CHECK(sawShield, "never saw a shield drop");
+    CHECK(sawDual || sawLaser || sawWep, "drop table empty");
 }
 
 static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
     CHECK(spec().id == "peer-swarm", "spec id");
+    CHECK(spec().rulesVersion == 2, "rules %d", spec().rulesVersion);
 }
 
 int main() {
@@ -112,6 +154,8 @@ int main() {
     give_up();
     dash_iframes();
     hits_score();
+    groups_spawn();
+    loot_drops();
     claim_params();
     if (fails) { printf("%d failed\n", fails); return 1; }
     printf("ok\n");

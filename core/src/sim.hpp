@@ -1,7 +1,7 @@
 #pragma once
 // Peer Swarm arena: integer rules for a sunglass runner vs black-and-blue cops.
 // Integers only (gamekit WASM verifier). Positions are in 1/16 px. 30 Hz.
-// Score is hits. Start with a pistol. Weapons and boosts spawn on the map.
+// Score is hits plus a bonus per kill. Cops spawn in groups. Start with a pistol.
 
 #include <cstdint>
 #include <vector>
@@ -25,10 +25,15 @@ constexpr int kKindCrawler = 1;
 constexpr int kKindCensor = 2;
 
 constexpr int kWepPistol = 0;
-constexpr int kWepSmg = 1;
+constexpr int kWepMachine = 1;
 constexpr int kWepShotgun = 2;
-constexpr int kWepRifle = 3;
-constexpr int kWeapons = 4;
+constexpr int kWepDualGun = 3;
+constexpr int kWepDualShot = 4;
+constexpr int kWepLaser = 5;
+constexpr int kWepDualLaser = 6;
+constexpr int kWeapons = 7;
+constexpr int kPingBullet = 0;
+constexpr int kPingLaser = 1;
 
 constexpr int kBoostSpeed = 0;
 constexpr int kBoostShield = 1;
@@ -48,12 +53,13 @@ constexpr int kUpgrades = 5;
 constexpr int kUpMax = 8;
 
 constexpr int kMaxEnemies = 64;
-constexpr int kMaxPings = 36;
+constexpr int kMaxPings = 72;
 constexpr int kMaxPackets = 48;
 constexpr int kMaxPickups = 12;
-constexpr int kTrail = 20;
+constexpr int kTrail = 96;
+constexpr int64_t kKillScore = 8;
 
-constexpr int64_t kNodeR = 10 * kU;
+constexpr int64_t kNodeR = 14 * kU;
 constexpr int64_t kBaseSpeed = 140;
 constexpr int64_t kDashTicks = 8;
 constexpr int64_t kDashCd = 48;
@@ -61,8 +67,10 @@ constexpr int64_t kDashMul = 280;
 constexpr int64_t kHurtIframes = 22;
 constexpr int64_t kPingSpeed = 340;
 constexpr int64_t kPingLife = 40;
-constexpr int64_t kRifleLife = 50;
+constexpr int64_t kLaserSpeed = 560;
+constexpr int64_t kLaserLife = 26;
 constexpr int64_t kPingR = 4 * kU;
+constexpr int64_t kLaserR = 3 * kU;
 constexpr int64_t kMagnet = 90 * kU;
 constexpr int64_t kTraceMax = 80;
 constexpr int64_t kLootR = 8 * kU;
@@ -89,6 +97,8 @@ struct Enemy {
 struct Ping {
     int64_t x = 0, y = 0, vx = 0, vy = 0;
     int64_t dmg = 0, life = 0, pierce = 0, r = kPingR;
+    int dir = kDirE;
+    int style = kPingBullet;
     bool alive = false;
 };
 
@@ -132,6 +142,7 @@ struct Sim {
     int64_t aliveTicks = 0;
     int64_t packetsGot = 0;
     int64_t hits = 0;
+    int64_t kills = 0;
     int64_t xp = 0, need = 4, level = 1;
     int64_t wave = 0, spawnIn = 24;
     int64_t lootIn = 18;
@@ -140,18 +151,21 @@ struct Sim {
 
     void reset(gk::Rng* r);
     void tick(int dir, bool dash, int pick);
-    int64_t score() const { return hits; }
+    int64_t score() const { return hits + kills * kKillScore; }
 
 private:
     void moveNode(int dir, bool dash);
     void trailPush();
     void trailHit();
     void spawnWave();
-    void spawnEnemy(int kind);
+    void spawnGroup(int n);
+    void spawnEnemyAt(int kind, int64_t x, int64_t y);
     void spawnLoot();
     void thinkEnemies();
     void fire();
-    void emitPing(int dir, int64_t dmg, int64_t pierce);
+    void emitShot(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce, int64_t speed, int64_t life, int style);
+    void emitSpread(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce, int64_t speed, int64_t life, int style);
+    void pulse(int64_t radius, int64_t dmg);
     void movePings();
     void movePackets();
     void contact();
