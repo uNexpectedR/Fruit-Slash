@@ -5,7 +5,7 @@ Slash fruit with a machete. Endless: miss a fruit and you lose a life. Three liv
 Two ways to play:
 
 - **HTML** (`index.html`, `game.js`, `input.js`, `physics.js`) — browser, webcam whole-hand tracking (MediaPipe) or mouse. Local only.
-- **Basecamp** — a [gamekit](https://github.com/vpavlin/gamekit) module: C++ core (`fruit_slash_core`) plus QML view (`fruit_slash`). The pointer is the machete (mouse or touch). Install both packages, then Play.
+- **Basecamp** — a [gamekit](https://github.com/vpavlin/gamekit) module: C++ core (`fruit_slash_core`) plus QML view (`fruit_slash`). The pointer is the machete (mouse or touch). If this Basecamp build exposes a camera, **C** / **Use my hand** tracks the whole hand as the blade; mouse drag still wins. Install both packages, then Play.
 
 ## Play locally (HTML)
 
@@ -50,7 +50,7 @@ Nix only sees files Git tracks, so `git add` new files before building.
 
 3. Install the core `.lgx` first (`result-core/logos-fruit_slash_core-module-lib.lgx` on this builder), then the view (`result-ui/logos-fruit_slash-module.lgx`). Confirm **Install anyway** if the packages are unsigned.
 
-4. Fruit Slash appears in the sidebar. Click it, then **Play**. Drag the machete through fruit. **P** pauses, **Esc** ends an endless run (the score counts).
+4. Fruit Slash appears in the sidebar. Click it, then **Play**. Drag the machete through fruit, or **Use my hand** if the camera is available. **P** pauses, **Esc** ends an endless run (the score counts), **C** toggles the camera.
 
 The portable `.lgx` matches the machine that built it (`linux-amd64`, `linux-arm64`, or `darwin-arm64`). Released Basecamp on another OS/arch needs a package built on that platform (or merged with `lgx merge`).
 
@@ -60,7 +60,7 @@ The portable `.lgx` matches the machine that built it (`linux-amd64`, `linux-arm
 | --- | --- |
 | `index.html`, `game.js`, `input.js`, `physics.js` | HTML game (browser / camera hand) |
 | `core/` | `fruit_slash_core` — integer rules, record, check, claim, leaderboard |
-| `ui/` | `fruit_slash` — QML view (machete, Play) |
+| `ui/` | `fruit_slash` — QML view (machete, Play, optional camera hand) |
 | `verifier/spec_entry.cpp` | WASM verifier entry (Arcade / gifter) |
 | `logos-repo.json` | Basecamp catalog identity (`indexUrl` → `catalog/index.json`) |
 | `catalog/` | `index.json` + hosted portable `.lgx` packages |
