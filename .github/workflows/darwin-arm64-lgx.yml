@@ -43,17 +43,26 @@ jobs:
       - name: Build portable .lgx
         run: |
           set -euo pipefail
-          nix build ./core#lgx-portable --out-link result-core --print-build-logs
-          nix build ./ui#lgx-portable --out-link result-ui --print-build-logs
+          # --print-out-paths --no-link: macOS BSD find does not descend
+          # into a nix --out-link symlink, so result-*/**/*.lgx looks empty
+          # even when the package built. Same collection as
+          # logos-co/logos-modules-release-action.
           mkdir -p _artifacts
-          core=$(find result-core -maxdepth 2 -name '*.lgx' | head -n1)
-          ui=$(find result-ui -maxdepth 2 -name '*.lgx' | head -n1)
-          if [[ -z "$core" || -z "$ui" ]]; then
-            echo "nix build produced no .lgx" >&2
-            exit 1
-          fi
-          cp "$core" _artifacts/fruit_slash_core-darwin-arm64.lgx
-          cp "$ui" _artifacts/fruit_slash-darwin-arm64.lgx
+          collect() {
+            local attr="$1" dest="$2"
+            local out lgx
+            out=$(nix build "$attr" --print-out-paths --no-link --print-build-logs)
+            lgx=$(find "$out" -maxdepth 2 -name '*.lgx' | head -n1)
+            if [[ -z "$lgx" ]]; then
+              echo "nix build $attr produced no .lgx under $out" >&2
+              find "$out" -maxdepth 3 -print >&2 || true
+              exit 1
+            fi
+            cp "$lgx" "_artifacts/$dest"
+            echo "copied $lgx -> _artifacts/$dest"
+          }
+          collect ./core#lgx-portable fruit_slash_core-darwin-arm64.lgx
+          collect ./ui#lgx-portable fruit_slash-darwin-arm64.lgx
           ls -lh _artifacts
           file _artifacts/*.lgx || true
 
