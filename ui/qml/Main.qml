@@ -143,10 +143,14 @@ Item {
     }
     Timer { interval: root.screen === "play" ? 15000 : 5000; repeat: true; triggeredOnStart: true; onTriggered: root.pollBoard(); running: root.activeNow }
 
+    property real aimX: 480
+    property real aimY: 320
+
     function inputObj() {
         return {
             up: !!root.keys.up, down: !!root.keys.down, left: !!root.keys.left, right: !!root.keys.right,
             dash: root.dashKey, pick: root.pick,
+            aimX: Math.round(root.aimX), aimY: Math.round(root.aimY),
             gameId: root.info ? root.info.gameId : "",
             w: Math.round(board.width), h: Math.round(board.height)
         }
@@ -307,56 +311,75 @@ Item {
                 ctx.closePath(); ctx.fill()
             }
 
+            function gunCell(id) {
+                if (id === 3) return 0
+                if (id === 4) return 2
+                if (id === 6) return 5
+                if (id < 0 || id > 6) return 0
+                return id
+            }
+            function gunDual(id) { return id === 3 || id === 4 || id === 6 }
+
             var loot = f.pickups || []
             for (var li = 0; li < loot.length; li++) {
                 var L = loot[li]
-                var lx = L[0], ly = L[1], lr = Math.max(6, L[2])
+                var lx = L[0], ly = L[1] + Math.sin(tick * 0.22 + li) * 5
+                var lr = Math.max(10, L[2])
                 var isWep = L[3] === 0
                 var lid = L[4] || 0
                 var laserDrop = isWep && (lid === 5 || lid === 6)
                 var shieldDrop = !isWep
-                var beat = 0.72 + 0.28 * Math.sin(tick * 0.28 + li)
-                if (shieldDrop) {
-                    ctx.globalAlpha = 0.4 * beat
-                    ctx.fillStyle = "#ffe27a"
-                    ctx.beginPath(); ctx.arc(lx, ly, lr * 2.8, 0, Math.PI * 2); ctx.fill()
-                    ctx.globalAlpha = 0.22
-                    ctx.fillStyle = "#fff6c8"
-                    ctx.beginPath(); ctx.arc(lx, ly, lr * 1.6, 0, Math.PI * 2); ctx.fill()
-                    ctx.globalAlpha = 1
-                    ctx.strokeStyle = "#fff0a8"
-                    ctx.lineWidth = 4
-                    ctx.beginPath(); ctx.arc(lx, ly, lr * 1.25 * beat, 0, Math.PI * 2); ctx.stroke()
-                    ctx.strokeStyle = "#f0c040"
-                    ctx.lineWidth = 2
-                    ctx.beginPath(); ctx.arc(lx, ly, lr * 1.55 * beat, 0, Math.PI * 2); ctx.stroke()
-                } else {
-                    ctx.globalAlpha = 0.28 * beat
-                    ctx.fillStyle = laserDrop ? "#5cf0ff" : "#d4b24a"
-                    ctx.beginPath(); ctx.arc(lx, ly, lr + 10, 0, Math.PI * 2); ctx.fill()
-                    ctx.globalAlpha = 1
-                }
-                if (isWep && isImageLoaded(board.sprGuns) && lid >= 0 && lid < 7) {
-                    var iw = lr * 2.6, ih = iw * (board.gunFh / board.gunFw)
-                    ctx.drawImage(board.sprGuns, lid * board.gunFw, 0, board.gunFw, board.gunFh,
-                                  lx - iw / 2, ly - ih / 2, iw, ih)
-                } else {
-                    ctx.fillStyle = laserDrop ? "#148a9a" : (isWep ? "#c9a227" : "#7a5a10")
-                    ctx.beginPath(); ctx.arc(lx, ly, lr * 1.15, 0, Math.PI * 2); ctx.fill()
-                    ctx.strokeStyle = laserDrop ? "#a8f6ff" : (isWep ? "#f3e0a8" : "#ffe27a")
-                    ctx.lineWidth = 2.5
-                    ctx.stroke()
-                    ctx.strokeStyle = "#f4f7f6"
-                    ctx.lineWidth = 2.5
-                    ctx.beginPath()
-                    if (shieldDrop) {
-                        ctx.arc(lx, ly, lr * 0.5, 0, Math.PI * 2)
-                        ctx.moveTo(lx, ly - lr * 0.85)
-                        ctx.lineTo(lx, ly + lr * 0.85)
-                        ctx.moveTo(lx - lr * 0.85, ly)
-                        ctx.lineTo(lx + lr * 0.85, ly)
+                var beat = 0.75 + 0.25 * Math.sin(tick * 0.32 + li)
+                ctx.globalAlpha = 0.38 * beat
+                ctx.fillStyle = shieldDrop ? "#ffe27a" : (laserDrop ? "#5cf0ff" : "#f0c040")
+                ctx.beginPath(); ctx.arc(lx, ly, lr * 3.4, 0, Math.PI * 2); ctx.fill()
+                ctx.globalAlpha = 0.18
+                ctx.fillStyle = "#ffffff"
+                ctx.beginPath(); ctx.arc(lx, ly, lr * 1.8, 0, Math.PI * 2); ctx.fill()
+                ctx.globalAlpha = 1
+                ctx.strokeStyle = shieldDrop ? "#fff0a8" : (laserDrop ? "#a8f6ff" : "#ffe27a")
+                ctx.lineWidth = 5
+                ctx.beginPath(); ctx.arc(lx, ly, lr * 2.2 * beat, 0, Math.PI * 2); ctx.stroke()
+                ctx.strokeStyle = "#ffffff"
+                ctx.lineWidth = 2
+                ctx.beginPath(); ctx.arc(lx, ly, lr * 2.55 * beat, 0, Math.PI * 2); ctx.stroke()
+                if (isWep && isImageLoaded(board.sprGuns)) {
+                    var cell = gunCell(lid)
+                    var two = gunDual(lid)
+                    var iw = lr * (two ? 3.2 : 4.2), ih = iw * (board.gunFh / board.gunFw)
+                    if (two) {
+                        ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
+                                      lx - iw - 3, ly - ih / 2, iw, ih)
+                        ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
+                                      lx + 3, ly - ih / 2, iw, ih)
+                    } else {
+                        ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
+                                      lx - iw / 2, ly - ih / 2, iw, ih)
                     }
+                    ctx.font = "bold 12px sans-serif"
+                    ctx.textAlign = "center"
+                    ctx.fillStyle = "#101820"
+                    ctx.fillText(root.wepName[lid] || "Gun", lx + 1, ly + ih / 2 + 16)
+                    ctx.fillStyle = "#fff6c8"
+                    ctx.fillText(root.wepName[lid] || "Gun", lx, ly + ih / 2 + 15)
+                    ctx.textAlign = "start"
+                } else if (shieldDrop) {
+                    ctx.fillStyle = "#7a5a10"
+                    ctx.beginPath(); ctx.arc(lx, ly, lr * 1.15, 0, Math.PI * 2); ctx.fill()
+                    ctx.strokeStyle = "#ffe27a"
+                    ctx.lineWidth = 3
+                    ctx.beginPath()
+                    ctx.arc(lx, ly, lr * 0.5, 0, Math.PI * 2)
+                    ctx.moveTo(lx, ly - lr * 0.85)
+                    ctx.lineTo(lx, ly + lr * 0.85)
+                    ctx.moveTo(lx - lr * 0.85, ly)
+                    ctx.lineTo(lx + lr * 0.85, ly)
                     ctx.stroke()
+                    ctx.font = "bold 12px sans-serif"
+                    ctx.textAlign = "center"
+                    ctx.fillStyle = "#fff6c8"
+                    ctx.fillText("Shield", lx, ly + lr * 2.2)
+                    ctx.textAlign = "start"
                 }
             }
 
@@ -391,19 +414,27 @@ Item {
                 }
                 ctx.restore()
                 if (gun >= 0 && isImageLoaded(board.sprGuns)) {
-                    var gi = gun
-                    if (gi > 6) gi = 0
-                    var hx = x + (fx === 0 && fy === 0 ? (faceLeft ? -1 : 1) * r * 0.7 : fx * r * 0.85)
-                    var hy = y - sh * 0.22
-                    var gw = Math.max(26, r * 2.1)
-                    var gh = gw * (board.gunFh / board.gunFw)
+                    var cell = gunCell(gun)
+                    var two = gunDual(gun)
                     var ang = Math.atan2(fy, fx)
                     if (fx === 0 && fy === 0) ang = faceLeft ? Math.PI : 0
-                    ctx.save()
-                    ctx.translate(hx, hy)
-                    ctx.rotate(ang)
-                    ctx.drawImage(board.sprGuns, gi * board.gunFw, 0, board.gunFw, board.gunFh, 0, -gh / 2, gw, gh)
-                    ctx.restore()
+                    var ca = Math.cos(ang), sa = Math.sin(ang)
+                    var hx = x + ca * r * 0.25 + (faceLeft ? -1 : 1) * sw * 0.08
+                    var hy = y - sh * 0.22
+                    var gw = Math.max(30, r * 2.6)
+                    var gh = gw * (board.gunFh / board.gunFw)
+                    var hands = two ? [-1, 1] : [0]
+                    for (var hi = 0; hi < hands.length; hi++) {
+                        var off = hands[hi] * r * 0.42
+                        var px = hx - sa * off
+                        var py = hy + ca * off
+                        ctx.save()
+                        ctx.translate(px, py)
+                        ctx.rotate(ang)
+                        ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
+                                      2, -gh * 0.42, gw, gh)
+                        ctx.restore()
+                    }
                 }
             }
 
@@ -509,7 +540,25 @@ Item {
                     ctx.globalAlpha = 1
                 }
             }
+
+            var cx = root.aimX, cy = root.aimY
+            ctx.strokeStyle = "#ffe27a"
+            ctx.lineWidth = 2
+            ctx.globalAlpha = 0.9
+            ctx.beginPath(); ctx.moveTo(cx - 10, cy); ctx.lineTo(cx - 3, cy); ctx.moveTo(cx + 3, cy); ctx.lineTo(cx + 10, cy)
+            ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy - 3); ctx.moveTo(cx, cy + 3); ctx.lineTo(cx, cy + 10)
+            ctx.stroke()
+            ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.stroke()
+            ctx.globalAlpha = 1
         }
+    }
+
+    MouseArea {
+        anchors.fill: board
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+        cursorShape: Qt.CrossCursor
+        onPositionChanged: function (m) { root.aimX = m.x; root.aimY = m.y }
     }
 
     Rectangle {
@@ -534,7 +583,7 @@ Item {
             Text { color: root.cSub; font.pixelSize: 12
                 text: root.fr && root.fr.me ? ("HP " + root.fr.me.hp + "/" + root.fr.me.maxHp + (root.fr.me.dashCd > 0 ? "  ·  dash " + root.fr.me.dashCd : "  ·  dash ready")) : "" }
             Text { color: root.fr && root.fr.me && root.fr.me.trace > 24 ? root.cTrace : root.cFaint; font.pixelSize: 12
-                text: root.fr && root.fr.me && root.fr.me.trace > 8 ? ("Trace " + Math.round(root.fr.me.trace) + " — keep moving") : "Walk over weapons and boosts" }
+                text: root.fr && root.fr.me && root.fr.me.trace > 8 ? ("Trace " + Math.round(root.fr.me.trace) + " — keep moving") : "Mouse aims. Walk over the big weapon drops." }
         }
     }
     Text {
@@ -620,9 +669,9 @@ Item {
                     Layout.fillWidth: true; color: root.cSub; font.pixelSize: 14; wrapMode: Text.Wrap; textFormat: Text.StyledText
                     visible: root.screen === "start" || root.screen === "starting"
                     text: "A sunglass tactical on park grass. "
-                        + "<b>WASD</b> or arrows move. <b>Space</b> or Shift dashes.<br><br>"
-                        + "You start with a pistol. Walk over <b>shotgun, machine gun, dual guns, dual shotguns, laser, dual lasers</b>. "
-                        + "A <b>shield</b> drop explodes around you. Police arrive in groups.<br><br>"
+                        + "<b>WASD</b> or arrows move. <b>Mouse</b> aims and shoots. <b>Space</b> or Shift dashes.<br><br>"
+                        + "You start with a pistol in hand. Walk over <b>shotgun, machine gun, dual guns, dual shotguns, laser, dual lasers</b>. "
+                        + "Dual drops put <b>two guns</b> in your hands. A <b>shield</b> explodes around you.<br><br>"
                         + "Score grows when you <b>hit</b> someone and when you <b>kill</b> them. Packets are XP: level up, pick <b>1 of 3</b>."
                 }
                 Text {

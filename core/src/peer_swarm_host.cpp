@@ -31,7 +31,16 @@ int packFromView(const json& in) {
         if (pick < 0) pick = 0;
         if (pick > 3) pick = 3;
     }
-    return packInput(dir, dash, pick);
+    int aim = 0;
+    if (in.contains("aimX") && in.contains("aimY")) {
+        const int64_t w = numI(in, "w", 960);
+        const int64_t h = numI(in, "h", 640);
+        const int64_t ax = numI(in, "aimX", w / 2);
+        const int64_t ay = numI(in, "aimY", h / 2);
+        aim = dir8(ax - w / 2, ay - h / 2);
+        if (aim == kDirStill) aim = kDirE;
+    }
+    return packInput(dir, dash, pick, aim);
 }
 
 int64_t vx(int64_t world, int64_t origin, int64_t w) {
@@ -65,7 +74,7 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
     c.defaultParams = Params().toJson();
     c.scoreParams = Params::endlessDefaults().toJson();
     auto v = std::make_shared<View>();
-    // {"up","down","left","right","dash": bools, "pick": 0..3, "giveUp": bool (endless),
+    // {"up","down","left","right","dash": bools, "pick": 0..3, "aimX","aimY", "giveUp": bool (endless),
     //  "w","h": view size}. {} keeps the last input.
     c.input = [v](const json& in) {
         if (!in.is_object() || in.empty()) return -1;

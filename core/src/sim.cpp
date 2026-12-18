@@ -330,13 +330,9 @@ void Sim::pulse(int64_t radius, int64_t dmg) {
 
 void Sim::fire() {
     if (fireIn > 0) { fireIn--; return; }
-    const int idx = nearest(me.x, me.y);
-    if (idx < 0) { fireIn = 4; return; }
     fireIn = firePeriod();
-    const Enemy& tgt = enemies[(size_t)idx];
-    const int aim = dir8(tgt.x - me.x, tgt.y - me.y);
-    if (aim == kDirStill) return;
-    me.aim = aim;
+    int aim = me.aim;
+    if (aim == kDirStill) aim = kDirE;
     int wi = me.wep;
     if (wi < 0 || wi >= kWeapons) wi = 0;
     int64_t dmg = kWepDmg[wi] + up[kUpWaku];
@@ -538,8 +534,9 @@ void Sim::moveNode(int dir, bool dash) {
     }
 }
 
-void Sim::tick(int dir, bool dash, int pick) {
+void Sim::tick(int dir, bool dash, int pick, int aim) {
     if (dead) return;
+    if (aim >= kDirN && aim <= kDirNW) me.aim = aim;
     if (choosing) {
         if (pick >= 1 && pick <= nOffer) {
             applyUpgrade(offer[pick - 1]);

@@ -75,7 +75,7 @@ constexpr int64_t kPingR = 4 * kU;
 constexpr int64_t kLaserR = 3 * kU;
 constexpr int64_t kMagnet = 90 * kU;
 constexpr int64_t kTraceMax = 80;
-constexpr int64_t kLootR = 11 * kU;
+constexpr int64_t kLootR = 14 * kU;
 
 struct Node {
     int64_t x = kWorld / 2, y = kWorld / 2;
@@ -152,7 +152,7 @@ struct Sim {
     bool dead = false;
 
     void reset(gk::Rng* r);
-    void tick(int dir, bool dash, int pick);
+    void tick(int dir, bool dash, int pick, int aim);
     int64_t score() const { return hits + kills * kKillScore; }
 
 private:

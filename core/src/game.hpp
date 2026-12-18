@@ -15,24 +15,28 @@
 
 namespace peer_swarm {
 
-constexpr int kRulesVersion = 5;
+constexpr int kRulesVersion = 6;
 
-// dir 0..8, dash bit, pick 0..3 (0 = none).
+// dir 0..8, dash bit, pick 0..3, aim 0..8 (0 = keep last).
 constexpr int kDashBit = 9;
 constexpr int kPickMul = 18;
-constexpr int kInputMax = 8 + kDashBit + 3 * kPickMul;  // 71
+constexpr int kAimMul = 72;
+constexpr int kInputMax = 8 + kDashBit + 3 * kPickMul + 8 * kAimMul;  // 647
 constexpr int kGiveUp = kInputMax + 1;
 
-inline int packInput(int dir, bool dash, int pick) {
+inline int packInput(int dir, bool dash, int pick, int aim = 0) {
     if (dir < 0) dir = 0;
     if (dir > 8) dir = 8;
     if (pick < 0) pick = 0;
     if (pick > 3) pick = 3;
-    return dir + (dash ? kDashBit : 0) + pick * kPickMul;
+    if (aim < 0) aim = 0;
+    if (aim > 8) aim = 8;
+    return dir + (dash ? kDashBit : 0) + pick * kPickMul + aim * kAimMul;
 }
 inline int unpackDir(int in) { return in % kDashBit; }
 inline bool unpackDash(int in) { return (in % kPickMul) >= kDashBit; }
-inline int unpackPick(int in) { return in / kPickMul; }
+inline int unpackPick(int in) { return (in % kAimMul) / kPickMul; }
+inline int unpackAim(int in) { return in / kAimMul; }
 
 struct Params {
     int64_t goal = 25;

@@ -67,7 +67,7 @@ std::string Game::step(int input, const std::vector<int64_t>& digests) {
         q_.erase(q_.begin());
     }
 
-    sim_.tick(unpackDir(raw), unpackDash(raw), unpackPick(raw));
+    sim_.tick(unpackDir(raw), unpackDash(raw), unpackPick(raw), unpackAim(raw));
     queueWork();
 
     if (sim_.dead && !over_) {

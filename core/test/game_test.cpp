@@ -17,10 +17,11 @@ static int circle(int t) {
 }
 
 static void pack_roundtrip() {
-    CHECK(unpackDir(packInput(3, true, 2)) == 3, "dir");
-    CHECK(unpackDash(packInput(3, true, 2)), "dash");
-    CHECK(unpackPick(packInput(3, true, 2)) == 2, "pick");
-    CHECK(packInput(8, true, 3) == kInputMax, "max %d", packInput(8, true, 3));
+    CHECK(unpackDir(packInput(3, true, 2, 7)) == 3, "dir");
+    CHECK(unpackDash(packInput(3, true, 2, 7)), "dash");
+    CHECK(unpackPick(packInput(3, true, 2, 7)) == 2, "pick");
+    CHECK(unpackAim(packInput(3, true, 2, 7)) == 7, "aim");
+    CHECK(packInput(8, true, 3, 8) == kInputMax, "max %d", packInput(8, true, 3, 8));
 }
 
 static void still_dies() {
@@ -144,7 +145,7 @@ static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
     CHECK(spec().id == "peer-swarm", "spec id");
-    CHECK(spec().rulesVersion == 5, "rules %d", spec().rulesVersion);
+    CHECK(spec().rulesVersion == 6, "rules %d", spec().rulesVersion);
     CHECK(kWepDmg[kWepPistol] != kWepDmg[kWepLaser], "weapon damage should differ");
     CHECK(kWepXp[kWepPistol] != kWepXp[kWepDualLaser], "weapon xp should differ");
 }

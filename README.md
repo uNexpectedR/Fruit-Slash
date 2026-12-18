@@ -4,7 +4,7 @@ A Logos-themed auto-shooter for [Logos Basecamp](https://docs.logos.co), built o
 
 ## Play
 
-**WASD** or arrows move. **Space** or **Shift** dashes (i-frames, then a cooldown). Black-and-blue police arrive in **groups** from the edges.
+**WASD** or arrows move. **Mouse** aims shots. **Space** or **Shift** dashes (i-frames, then a cooldown). Black-and-blue police arrive in **groups** from the edges.
 
 - You start with a **pistol** that fires at the nearest cop on its own.
 - **Drops** on the map: shotgun, machine gun, dual guns, dual shotguns, laser, dual lasers. A **shield** drop heals and explodes around you.
