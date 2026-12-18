@@ -51,7 +51,6 @@ Item {
     function gunCell(id) {
         if (id === 3) return 0
         if (id === 4) return 2
-        if (id === 6) return 5
         if (id === 7) return 1
         if (id < 0 || id > 7) return 0
         return id
@@ -244,13 +243,34 @@ Item {
         root.setKey(e.key, false)
     }
 
-    Rectangle { anchors.fill: parent; color: root.cBg }
+    Rectangle { anchors.fill: parent; color: board.visible ? root.cGrass : root.cBg }
+
+    Item {
+        id: grassClip
+        anchors.fill: parent
+        visible: board.visible
+        clip: true
+        Image {
+            property int gs: 384
+            property real wx: (root.fr && root.fr.world) ? root.fr.world.x : 0
+            property real wy: (root.fr && root.fr.world) ? root.fr.world.y : 0
+            x: ((wx % gs) + gs) % gs - gs
+            y: ((wy % gs) + gs) % gs - gs
+            width: parent.width + gs * 2
+            height: parent.height + gs * 2
+            source: "sprites/grass.png"
+            fillMode: Image.Tile
+            asynchronous: false
+            cache: true
+            smooth: true
+        }
+    }
 
     Canvas {
         id: board
         anchors.fill: parent
         visible: root.fr !== null
-        renderStrategy: Canvas.Cooperative
+        renderStrategy: Canvas.Immediate
         readonly property string sprPlayer: Qt.resolvedUrl("sprites/player.png").toString()
         readonly property string sprCop: Qt.resolvedUrl("sprites/cop.png").toString()
         readonly property string sprCopArmor: Qt.resolvedUrl("sprites/cop-armor.png").toString()
@@ -260,7 +280,6 @@ Item {
         readonly property string sprCopArmorWalk: Qt.resolvedUrl("sprites/cop-armor-walk.png").toString()
         readonly property string sprCopShieldWalk: Qt.resolvedUrl("sprites/cop-shield-walk.png").toString()
         readonly property string sprGuns: Qt.resolvedUrl("sprites/guns.png").toString()
-        readonly property string sprGrass: Qt.resolvedUrl("sprites/grass.png").toString()
         readonly property int walkFw: 200
         readonly property int walkFh: 320
         readonly property int walkN: 4
@@ -276,7 +295,6 @@ Item {
             loadImage(sprCopArmorWalk)
             loadImage(sprCopShieldWalk)
             loadImage(sprGuns)
-            loadImage(sprGrass)
         }
         Component.onCompleted: bootArt()
         onImageLoaded: requestPaint()
@@ -286,19 +304,6 @@ Item {
             var f = root.fr
             if (!f) return
             var world = f.world || { x: 0, y: 0, s: w, grid: 40 }
-            if (isImageLoaded(board.sprGrass)) {
-                var gs = 240
-                var gx0 = world.x % gs; if (gx0 > 0) gx0 -= gs
-                var gy0 = world.y % gs; if (gy0 > 0) gy0 -= gs
-                for (var gy = gy0; gy <= h; gy += gs) {
-                    for (var gx = gx0; gx <= w; gx += gs) {
-                        ctx.drawImage(board.sprGrass, gx, gy, gs, gs)
-                    }
-                }
-            } else {
-                ctx.fillStyle = root.cGrass
-                ctx.fillRect(0, 0, w, h)
-            }
             var wx = world.x, wy = world.y, ws = world.s
             var hedge = Math.max(16, ws * 0.01)
             ctx.fillStyle = "#163a18"
@@ -324,39 +329,26 @@ Item {
             var tick = f.t || 0
             var burst = f.burst
             if (burst && burst.on) {
-                var maxL = burst.max > 0 ? burst.max : 26
+                var maxL = burst.max > 0 ? burst.max : 36
                 var u = 1 - (burst.life / maxL)
                 if (u < 0) u = 0
                 if (u > 1) u = 1
-                var R = Math.max(40, (burst.r || 80) * (0.22 + 0.9 * u))
-                var fade = 1 - u
-                var flash = Math.max(0, 1 - u * 1.8)
-                ctx.fillStyle = "rgba(255,196,64," + (0.26 * flash).toFixed(3) + ")"
-                ctx.fillRect(0, 0, w, h)
-                ctx.fillStyle = "rgba(255,186,40," + (0.32 * fade).toFixed(3) + ")"
+                var ease = 1 - (1 - u) * (1 - u)
+                var R = Math.max(36, (burst.r || 80) * (0.18 + 0.82 * ease))
+                var fade = Math.pow(1 - u, 1.25)
+                ctx.fillStyle = "rgba(255,210,90," + (0.22 * fade).toFixed(3) + ")"
                 ctx.beginPath(); ctx.arc(burst.x, burst.y, R, 0, Math.PI * 2); ctx.fill()
-                ctx.fillStyle = "rgba(255,248,210," + (0.5 * fade).toFixed(3) + ")"
-                ctx.beginPath(); ctx.arc(burst.x, burst.y, R * 0.32, 0, Math.PI * 2); ctx.fill()
+                ctx.fillStyle = "rgba(255,248,210," + (0.4 * fade).toFixed(3) + ")"
+                ctx.beginPath(); ctx.arc(burst.x, burst.y, R * 0.28, 0, Math.PI * 2); ctx.fill()
                 ctx.lineCap = "round"
-                for (var ri = 0; ri < 5; ri++) {
-                    ctx.strokeStyle = ri % 2 ? "#fff4c0" : "#f0b430"
-                    ctx.globalAlpha = 0.9 * fade
-                    ctx.lineWidth = 10 - ri * 1.4
-                    ctx.beginPath()
-                    ctx.arc(burst.x, burst.y, R * (0.4 + ri * 0.16), 0, Math.PI * 2)
-                    ctx.stroke()
-                }
                 ctx.strokeStyle = "#ffe27a"
-                ctx.lineWidth = 4
-                ctx.globalAlpha = 0.65 * fade
-                for (var sp = 0; sp < 14; sp++) {
-                    var ang = sp * Math.PI / 7 + u * 0.6
-                    var c = Math.cos(ang), s = Math.sin(ang)
-                    ctx.beginPath()
-                    ctx.moveTo(burst.x + c * R * 0.15, burst.y + s * R * 0.15)
-                    ctx.lineTo(burst.x + c * R * 1.05, burst.y + s * R * 1.05)
-                    ctx.stroke()
-                }
+                ctx.globalAlpha = 0.85 * fade
+                ctx.lineWidth = 7
+                ctx.beginPath(); ctx.arc(burst.x, burst.y, R * 0.92, 0, Math.PI * 2); ctx.stroke()
+                ctx.strokeStyle = "#fff8d0"
+                ctx.lineWidth = 2.5
+                ctx.globalAlpha = 0.7 * fade
+                ctx.beginPath(); ctx.arc(burst.x, burst.y, R * 0.55, 0, Math.PI * 2); ctx.stroke()
                 ctx.globalAlpha = 1
             }
 
@@ -463,11 +455,10 @@ Item {
                 var gw = Math.max(56, r * 4)
                 var gh = gw * (board.gunFh / board.gunFw)
                 var handY = y + destY + sh * 0.48
-                // Pistol pixels sit in the left ~60% of each 140px cell; grip is at 0.60.
-                var aimHand = x + (lookLeft ? -1 : 1) * sw * 0.18
-                var rhx = x + (lookLeft ? -1 : 1) * sw * 0.18
-                var lhx = x + (lookLeft ? 1 : -1) * sw * 0.16
-                var spots = two ? [rhx, lhx] : [aimHand]
+                var screenRight = x + sw * 0.26
+                var rhx = x + sw * 0.26
+                var lhx = x - sw * 0.22
+                var spots = two ? [rhx, lhx] : [screenRight]
                 for (var hi = 0; hi < spots.length; hi++) {
                     var hx = spots[hi]
                     var hy = handY + (two && hi === 1 ? 3 : 0)
@@ -483,6 +474,8 @@ Item {
             function drawSprite(x, y, r, dir, moving, tick, cop, kind, aim, gun) {
                 var d = dir || 0
                 if (d < 0 || d > 8) d = 0
+                // One sprite. Right half of the map = unflipped (player-on-grass).
+                // Left half = that sprite mirrored. Gun stays on the screen-right hand.
                 var lookLeft = cop ? ((root.dirX[d] || 0) < 0) : (root.aimX < x)
                 var sz = bodySize(r, cop, kind)
                 var sh = sz.sh, sw = sz.sw
@@ -499,7 +492,7 @@ Item {
                 ctx.arc(0, (r * 0.9) / 0.34, sw * 0.27, 0, Math.PI * 2)
                 ctx.fill()
                 ctx.restore()
-                if (!lookLeft) ctx.scale(-1, 1)
+                if (lookLeft) ctx.scale(-1, 1)
                 if (moving && isImageLoaded(walk)) {
                     ctx.drawImage(walk, fr * board.walkFw, 0, board.walkFw, board.walkFh, -sw / 2, destY, sw, sh)
                 } else if (isImageLoaded(idle)) {
@@ -631,6 +624,39 @@ Item {
                     ctx.globalAlpha = 0.85
                     ctx.lineWidth = 4
                     ctx.beginPath(); ctx.arc(mx, my, mr + 36, 0, Math.PI * 2); ctx.stroke()
+                    ctx.globalAlpha = 1
+                }
+                var mesh = f.mesh || {}
+                var meshStacks = mesh.stacks || 0
+                if (meshStacks > 0) {
+                    var breathe = 0.5 + 0.5 * Math.sin(tick * 0.11)
+                    var aura = mr * (3.4 + 0.35 * meshStacks) + 6 * breathe
+                    ctx.strokeStyle = "#7ae0c8"
+                    ctx.globalAlpha = 0.22 + 0.08 * breathe
+                    ctx.lineWidth = 5
+                    ctx.beginPath(); ctx.arc(mx, my, aura, 0, Math.PI * 2); ctx.stroke()
+                    ctx.strokeStyle = "#c8fff0"
+                    ctx.globalAlpha = 0.18 + 0.08 * breathe
+                    ctx.lineWidth = 2
+                    ctx.beginPath(); ctx.arc(mx, my, aura * 0.72, 0, Math.PI * 2); ctx.stroke()
+                    ctx.globalAlpha = 1
+                }
+                if (mesh && mesh.on) {
+                    var mmax = mesh.max > 0 ? mesh.max : 20
+                    var mu = 1 - (mesh.life / mmax)
+                    if (mu < 0) mu = 0
+                    if (mu > 1) mu = 1
+                    var mease = 1 - (1 - mu) * (1 - mu)
+                    var mR = Math.max(28, (mesh.r || 70) * (0.2 + 0.8 * mease))
+                    var mfade = Math.pow(1 - mu, 1.15)
+                    ctx.strokeStyle = "#5ee0c4"
+                    ctx.globalAlpha = 0.55 * mfade
+                    ctx.lineWidth = 5
+                    ctx.beginPath(); ctx.arc(mesh.x, mesh.y, mR, 0, Math.PI * 2); ctx.stroke()
+                    ctx.strokeStyle = "#e8fff8"
+                    ctx.globalAlpha = 0.35 * mfade
+                    ctx.lineWidth = 2
+                    ctx.beginPath(); ctx.arc(mesh.x, mesh.y, mR * 0.62, 0, Math.PI * 2); ctx.stroke()
                     ctx.globalAlpha = 1
                 }
                 drawSprite(mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0,

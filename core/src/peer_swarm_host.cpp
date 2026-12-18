@@ -156,6 +156,15 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
             {"life", s.burst.life},
             {"max", s.burst.max}
         };
+        out["mesh"] = {
+            {"on", s.meshWave.life > 0},
+            {"x", vx(s.meshWave.x, ox, ww)},
+            {"y", vy(s.meshWave.y, oy, ww, hh)},
+            {"r", vr(s.meshWave.r, ww)},
+            {"life", s.meshWave.life},
+            {"max", s.meshWave.max},
+            {"stacks", s.up[kUpMesh]}
+        };
         out["xp"] = s.xp;
         out["need"] = s.need;
         out["level"] = s.level;

@@ -111,6 +111,7 @@ void Sim::reset(gk::Rng* r) {
     pickups.reserve(kMaxPickups);
     trailN = trailI = 0;
     burst = Burst{};
+    meshWave = Burst{};
     for (int i = 0; i < kUpgrades; i++) up[i] = 0;
     speedBoost = 0;
     triggerBoost = 0;
@@ -401,7 +402,18 @@ void Sim::emitSpread(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce,
 
 void Sim::pulse(int64_t radius, int64_t dmg) {
     if (radius < 0) radius = 0;
-    burst = {me.x, me.y, radius, 26, 26};
+    // Shield / big burst. Mesh shot-waves must not replace this.
+    burst = {me.x, me.y, radius, 36, 36};
+    const int64_t rr = radius * radius;
+    for (Enemy& e : enemies) {
+        if (!e.alive) continue;
+        if (dist2(me.x, me.y, e.x, e.y) <= rr) hurtEnemy(e, dmg);
+    }
+}
+
+void Sim::meshPulse(int64_t radius, int64_t dmg) {
+    if (radius < 0) radius = 0;
+    meshWave = {me.x, me.y, radius, 20, 20};
     const int64_t rr = radius * radius;
     for (Enemy& e : enemies) {
         if (!e.alive) continue;
@@ -433,14 +445,12 @@ void Sim::fire() {
     const bool dual = wepIsDual(me.wep);
     const int64_t fx = (int64_t)C256[aim] * kMuzzle / 1024;
     const int64_t fy = (int64_t)S256[aim] * kMuzzle / 1024;
-    const bool faceRight = C256[aim] >= 0;
-    const int64_t aimHand = faceRight ? kHandRight : -kHandRight;
-    const int64_t otherHand = faceRight ? -kHandLeft : kHandLeft;
-    const int64_t rx = clampW(me.x + aimHand + fx);
+    const int64_t screenRight = kHandRight;
+    const int64_t rx = clampW(me.x + screenRight + fx);
     const int64_t ry = clampW(me.y + kHandY + fy);
-    const int64_t lx = clampW(me.x + otherHand + fx);
+    const int64_t lx = clampW(me.x - kHandLeft + fx);
     const int64_t ly = clampW(me.y + kHandY + fy);
-    const int64_t sx = clampW(me.x + aimHand + fx);
+    const int64_t sx = clampW(me.x + screenRight + fx);
     const int64_t sy = clampW(me.y + kHandY + fy);
     if (dual) {
         if (shotgun && !laser) {
@@ -455,7 +465,7 @@ void Sim::fire() {
     } else {
         emitShot(aim, sx, sy, dmg, pierce, speed, life, style);
     }
-    if (up[kUpMesh] > 0) pulse((88 + 18 * up[kUpMesh]) * kU, 2 + up[kUpMesh]);
+    if (up[kUpMesh] > 0) meshPulse((88 + 18 * up[kUpMesh]) * kU, 2 + up[kUpMesh]);
 }
 
 void Sim::movePings() {
@@ -660,6 +670,7 @@ void Sim::tick(int dir, bool dash, int pick, int aim) {
         return;
     }
     if (burst.life > 0) burst.life--;
+    if (meshWave.life > 0) meshWave.life--;
     moveNode(dir, dash);
     trailPush();
     spawnWave();

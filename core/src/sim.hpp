@@ -172,6 +172,7 @@ struct Sim {
     TrailPt trail[kTrail];
     int trailN = 0, trailI = 0;
     Burst burst;
+    Burst meshWave;
     int64_t up[kUpgrades] = {};
     int64_t speedBoost = 0;
     int64_t triggerBoost = 0;
@@ -208,6 +209,7 @@ private:
     void emitShot(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce, int64_t speed, int64_t life, int style);
     void emitSpread(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce, int64_t speed, int64_t life, int style);
     void pulse(int64_t radius, int64_t dmg);
+    void meshPulse(int64_t radius, int64_t dmg);
     void movePings();
     void movePackets();
     void contact();

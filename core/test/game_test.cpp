@@ -196,6 +196,33 @@ static void shots_from_barrel() {
     CHECK(wdx < -kNodeR, "west shot should leave the barrel, not the chest (dx=%lld)", (long long)wdx);
 }
 
+static void shield_burst_with_mesh() {
+    Sim s;
+    s.reset(nullptr);
+    s.up[kUpMesh] = 1;
+    Pickup pk;
+    pk.x = s.me.x;
+    pk.y = s.me.y;
+    pk.kind = kPickBoost;
+    pk.id = kBoostShield;
+    pk.alive = true;
+    s.pickups.push_back(pk);
+    s.fireIn = 50;
+    s.tick(kDirStill, false, 0, 0);
+    CHECK(s.me.maxHp == 3, "shield should raise max hp, got %lld", (long long)s.me.maxHp);
+    CHECK(s.burst.life > 0, "shield pickup should explode");
+    CHECK(s.burst.r >= 160 * kU, "shield burst radius %lld", (long long)s.burst.r);
+    const int64_t shieldR = s.burst.r;
+    const int64_t shieldLife = s.burst.life;
+    s.fireIn = 0;
+    s.tick(kDirStill, false, 0, 0);
+    CHECK(s.burst.r == shieldR, "mesh shot must not eat the shield burst (r %lld vs %lld)",
+          (long long)s.burst.r, (long long)shieldR);
+    CHECK(s.burst.life > 0 && s.burst.life <= shieldLife,
+          "shield burst should keep playing (life %lld)", (long long)s.burst.life);
+    CHECK(s.meshWave.life > 0, "mesh wave should run beside the shield burst");
+}
+
 static void dual_pickup_switches() {
     Sim s;
     s.reset(nullptr);
@@ -216,7 +243,7 @@ static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
     CHECK(spec().id == "peer-swarm", "spec id");
-    CHECK(spec().rulesVersion == 17, "rules %d", spec().rulesVersion);
+    CHECK(spec().rulesVersion == 18, "rules %d", spec().rulesVersion);
     CHECK(Node{}.hp == 2 && Node{}.maxHp == 2, "start hp");
     CHECK(levelNeed(1) == 16, "need L1 %lld", (long long)levelNeed(1));
     CHECK(levelNeed(3) > levelNeed(1), "levels should cost more XP");
@@ -299,6 +326,7 @@ int main() {
     claim_params();
     gun_levels_and_far_loot();
     shots_from_barrel();
+    shield_burst_with_mesh();
     dual_pickup_switches();
     progressive_cops_and_xp();
     if (fails) { printf("%d failed\n", fails); return 1; }
