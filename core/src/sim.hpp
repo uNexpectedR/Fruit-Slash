@@ -79,6 +79,11 @@ constexpr int64_t kMagnet = 90 * kU;
 constexpr int64_t kTraceMax = 80;
 constexpr int64_t kLootR = 14 * kU;
 
+inline int64_t levelNeed(int64_t lv) {
+    if (lv < 1) lv = 1;
+    return 10 + lv * 6;
+}
+
 struct Node {
     int64_t x = kWorld / 2, y = kWorld / 2;
     int dir = kDirStill;

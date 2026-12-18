@@ -167,7 +167,9 @@ static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
     CHECK(spec().id == "peer-swarm", "spec id");
-    CHECK(spec().rulesVersion == 7, "rules %d", spec().rulesVersion);
+    CHECK(spec().rulesVersion == 8, "rules %d", spec().rulesVersion);
+    CHECK(levelNeed(1) == 16, "need L1 %lld", (long long)levelNeed(1));
+    CHECK(levelNeed(3) > levelNeed(1), "levels should cost more XP");
     CHECK(kWepDmg[kWepPistol] != kWepDmg[kWepLaser], "weapon damage should differ");
     CHECK(kWepXp[kWepPistol] != kWepXp[kWepDualLaser], "weapon xp should differ");
     CHECK(kWepLvMax == 5, "gun levels");
@@ -195,6 +197,46 @@ static void gun_levels_and_far_loot() {
     CHECK(g.sim().wepLv[kWepPistol] >= 1, "pistol level held");
 }
 
+static void progressive_cops_and_xp() {
+    Game g(kSeed, Params::endlessDefaults());
+    CHECK(g.sim().need == levelNeed(1), "start need");
+    CHECK(g.sim().level == 1, "start level");
+    int firstLive = 0;
+    bool firstWereEasy = true;
+    bool sawFirst = false;
+    for (int t = 0; t < 90 && !g.over(); t++) {
+        CHECK(g.step(packInput(kDirE, (t % 40) == 8, 0, aimNearest(g.sim())), {}).empty(), "early-step");
+        int live = 0;
+        for (const Enemy& e : g.sim().enemies) {
+            if (!e.alive) continue;
+            live++;
+            sawFirst = true;
+            if (e.kind != kKindTracker) firstWereEasy = false;
+        }
+        if (live > firstLive) firstLive = live;
+    }
+    CHECK(sawFirst, "first cops never showed");
+    CHECK(firstWereEasy, "first cops should be the easy kind");
+    CHECK(firstLive >= 2 && firstLive <= 4, "first wave size %d", firstLive);
+
+    int lateLive = 0, maxLate = 0;
+    bool sawTough = false;
+    for (int t = 90; t < 1400 && !g.over(); t++) {
+        CHECK(g.step(packInput(kDirE, (t % 60) == 10, 0, aimNearest(g.sim())), {}).empty(), "late-step");
+        lateLive = 0;
+        for (const Enemy& e : g.sim().enemies) {
+            if (!e.alive) continue;
+            lateLive++;
+            if (e.kind == kKindCrawler || e.kind == kKindCensor) sawTough = true;
+        }
+        if (lateLive > maxLate) maxLate = lateLive;
+    }
+    CHECK(maxLate >= firstLive, "later waves should not shrink (%d then %d)", firstLive, maxLate);
+    CHECK(g.sim().wave >= 2, "waves should progress (%lld)", (long long)g.sim().wave);
+    if (g.sim().wave >= 3) CHECK(sawTough || maxLate > firstLive, "cops should get tougher or more numerous");
+    CHECK(g.sim().need >= levelNeed(g.sim().level), "need keeps up with level");
+}
+
 int main() {
     pack_roundtrip();
     still_dies();
@@ -206,6 +248,7 @@ int main() {
     loot_drops();
     claim_params();
     gun_levels_and_far_loot();
+    progressive_cops_and_xp();
     if (fails) { printf("%d failed\n", fails); return 1; }
     printf("ok\n");
     return 0;

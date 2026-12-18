@@ -159,6 +159,8 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
         out["xp"] = s.xp;
         out["need"] = s.need;
         out["level"] = s.level;
+        out["speedBoost"] = s.speedBoost;
+        out["triggerBoost"] = s.triggerBoost;
         out["wave"] = s.wave;
         out["packetsGot"] = s.packetsGot;
         out["hits"] = s.hits;

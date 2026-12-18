@@ -122,10 +122,10 @@ void Sim::reset(gk::Rng* r) {
     hits = 0;
     kills = 0;
     xp = 0;
-    need = 4;
+    need = levelNeed(1);
     level = 1;
     wave = 0;
-    spawnIn = 24;
+    spawnIn = 40;
     lootIn = 40;
     fireIn = 6;
     dead = false;
@@ -213,7 +213,9 @@ void Sim::spawnEnemyAt(int kind, int64_t x, int64_t y) {
     e.alive = true;
     e.kind = kind < 0 ? 0 : (kind > 2 ? 2 : kind);
     e.r = kKindR[e.kind];
-    e.hp = e.maxHp = kKindHp[e.kind] + wave / 3;
+    int64_t bonus = 0;
+    if (wave > 3) bonus = (wave - 3) / 2;
+    e.hp = e.maxHp = kKindHp[e.kind] + bonus;
     e.x = clampW(x);
     e.y = clampW(y);
     e.dir = dir8(me.x - e.x, me.y - e.y);
@@ -234,11 +236,11 @@ void Sim::spawnGroup(int n) {
     } while (tries < 8 && dist2(ox, oy, me.x, me.y) < (220 * kU) * (220 * kU));
     const int64_t spread = 20 * kU;
     for (int i = 0; i < n; i++) {
-        int kind = kKindCrawler;
+        int kind = kKindTracker;
         const int64_t roll = rng->below(100);
-        if (wave >= 4 && roll < 18) kind = kKindCensor;
-        else if (wave >= 2 && roll < 55) kind = kKindTracker;
-        else if (wave >= 1 && roll < 35) kind = kKindTracker;
+        if (wave >= 6 && roll < 28) kind = kKindCensor;
+        else if (wave >= 3 && roll < 60) kind = kKindCrawler;
+        else if (wave >= 3 && roll < 78) kind = kKindTracker;
         const int64_t jx = (int64_t)rng->below(9) - 4;
         const int64_t jy = (int64_t)rng->below(9) - 4;
         spawnEnemyAt(kind, ox + jx * spread, oy + jy * spread);
@@ -251,13 +253,17 @@ void Sim::spawnWave() {
     for (const Enemy& e : enemies) if (e.alive) live++;
     if (live >= kMaxEnemies) { spawnIn = 12; return; }
     wave++;
-    int groups = 1 + (int)(wave / 3);
-    if (groups > 4) groups = 4;
-    int squad = 3 + (int)(wave / 4);
-    if (squad > 6) squad = 6;
+    int groups = 1;
+    if (wave >= 5) groups = 2;
+    if (wave >= 8) groups = 3;
+    if (wave >= 12) groups = 4;
+    int squad = 3;
+    if (wave >= 4) squad = 4;
+    if (wave >= 7) squad = 5;
+    if (wave >= 11) squad = 6;
     for (int g = 0; g < groups; g++) spawnGroup(squad);
-    int64_t gap = 110 - wave * 4;
-    if (gap < 48) gap = 48;
+    int64_t gap = 150 - wave * 6;
+    if (gap < 55) gap = 55;
     spawnIn = gap;
 }
 
@@ -571,9 +577,16 @@ void Sim::applyUpgrade(int id) {
 void Sim::maybeLevel() {
     if (choosing) return;
     if (xp < need) return;
+    int avail = 0;
+    for (int i = 0; i < kUpgrades; i++) if (up[i] < kUpMax) avail++;
+    if (avail == 0) {
+        if (xp > need) xp = need;
+        return;
+    }
     xp -= need;
+    if (xp < 0) xp = 0;
     level++;
-    need = 4 + level * 3;
+    need = levelNeed(level);
     rollOffers();
 }
 
