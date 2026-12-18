@@ -9,9 +9,9 @@
         {
           "releasedAt": "2026-12-18T18:54:00Z",
           "publisherRef": "fruit_slash_core-v0.2.0",
-          "url": "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/darwin-arm64-f425/catalog/packages/fruit_slash_core-0.2.0.lgx",
+          "url": "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/main/catalog/packages/fruit_slash_core-0.2.0.lgx",
           "urls": [
-            "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/darwin-arm64-f425/catalog/packages/fruit_slash_core-0.2.0.lgx"
+            "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/main/catalog/packages/fruit_slash_core-0.2.0.lgx"
           ],
           "size": 16536966,
           "sha256": "aba3107347919b20b22bbdb573c7e1ac184af8a2596f2ed217f24cb876e0ad56",
@@ -56,9 +56,9 @@
         {
           "releasedAt": "2026-12-18T18:54:00Z",
           "publisherRef": "fruit_slash-v0.2.0",
-          "url": "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/darwin-arm64-f425/catalog/packages/fruit_slash-0.2.0.lgx",
+          "url": "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/main/catalog/packages/fruit_slash-0.2.0.lgx",
           "urls": [
-            "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/darwin-arm64-f425/catalog/packages/fruit_slash-0.2.0.lgx"
+            "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/main/catalog/packages/fruit_slash-0.2.0.lgx"
           ],
           "size": 37244,
           "sha256": "15fdde90c80ab5ff13b0438bf87a92f6d7018f26739a2f934c5b6ecbcac76283",
