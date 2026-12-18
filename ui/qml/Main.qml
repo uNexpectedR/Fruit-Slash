@@ -685,7 +685,7 @@ Item {
         id: topBar
         visible: root.fr !== null && (root.screen === "play" || root.screen === "checking")
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 62
+        height: 68
         color: "#e0101820"
         RowLayout {
             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -745,30 +745,30 @@ Item {
                 }
             }
             Row {
-                spacing: 10
+                spacing: 12
                 Repeater {
                     model: root.boostChips
                     delegate: Column {
                         spacing: 2
                         Item {
-                            width: 22; height: 22; anchors.horizontalCenter: parent.horizontalCenter; clip: true
+                            width: 36; height: 36; anchors.horizontalCenter: parent.horizontalCenter; clip: true
                             Image {
                                 source: "sprites/hud-icons.png"
-                                x: -(modelData.icon || 0) * 22
-                                width: 176; height: 22
+                                x: -(modelData.icon || 0) * 36
+                                width: 288; height: 36
                                 smooth: true
                             }
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            color: root.cGold; font.pixelSize: 9
+                            color: root.cGold; font.pixelSize: 11
                             text: modelData.name || ""
                         }
                     }
                 }
                 Text {
                     visible: root.boostChips.length === 0
-                    color: root.cHud; font.pixelSize: 10
+                    color: root.cHud; font.pixelSize: 12
                     text: "No boosts"
                     anchors.verticalCenter: parent.verticalCenter
                 }
