@@ -46,6 +46,15 @@ Item {
     ]
     readonly property var wepName: ["Pistol", "Machine gun", "Shotgun", "Dual guns", "Dual shotguns", "Laser", "Dual lasers"]
     readonly property var boostName: ["Speed", "Shield", "Dash", "Trigger"]
+    readonly property var boostShort: ["Waku", "Onion", "ZK", "Mesh", "Band"]
+    function gunCell(id) {
+        if (id === 3) return 0
+        if (id === 4) return 2
+        if (id === 6) return 5
+        if (id < 0 || id > 6) return 0
+        return id
+    }
+    function gunDual(id) { return id === 3 || id === 4 || id === 6 }
     readonly property var dirX: [0, 0, 0.7, 1, 0.7, 0, -0.7, -1, -0.7]
     readonly property var dirY: [0, -1, -0.7, 0, 0.7, 1, 0.7, 0, -0.7]
 
@@ -92,18 +101,20 @@ Item {
         if (x > n) x = n
         return n > 0 ? x / n : 0
     }
-    readonly property string boostLine: {
-        if (!root.fr) return "No boosts"
-        var bits = []
+    readonly property var boostChips: {
+        var out = []
+        if (!root.fr) return out
         var ups = root.fr.upgrades || []
-        for (var i = 0; i < ups.length && i < root.upName.length; i++) {
-            if (ups[i] > 0) bits.push(root.upName[i] + " ×" + ups[i])
+        for (var i = 0; i < ups.length && i < root.boostShort.length; i++) {
+            if (ups[i] > 0) out.push({ icon: i, name: root.boostShort[i] + " ×" + ups[i] })
         }
-        if (root.fr.me && root.fr.me.maxHp > 1) bits.push("Shield " + (root.fr.me.maxHp - 1))
-        if ((root.fr.speedBoost || 0) > 0) bits.push("Speed")
-        if ((root.fr.triggerBoost || 0) > 0) bits.push("Trigger")
-        return bits.length ? bits.join("  ·  ") : "No boosts yet"
+        if (root.fr.me && root.fr.me.maxHp > 1) out.push({ icon: 6, name: "Shield" })
+        if ((root.fr.speedBoost || 0) > 0) out.push({ icon: 5, name: "Speed" })
+        if ((root.fr.triggerBoost || 0) > 0) out.push({ icon: 7, name: "Trigger" })
+        return out
     }
+    readonly property int heldWep: (root.fr && root.fr.me && root.fr.me.wep) ? root.fr.me.wep : 0
+    readonly property int heldWepLv: (root.fr && root.fr.me && root.fr.me.wepLv) ? root.fr.me.wepLv : 1
 
     function startGame(scored) {
         root.forceActiveFocus()
@@ -241,8 +252,12 @@ Item {
         renderStrategy: Canvas.Cooperative
         readonly property string sprPlayer: Qt.resolvedUrl("sprites/player.png").toString()
         readonly property string sprCop: Qt.resolvedUrl("sprites/cop.png").toString()
+        readonly property string sprCopArmor: Qt.resolvedUrl("sprites/cop-armor.png").toString()
+        readonly property string sprCopShield: Qt.resolvedUrl("sprites/cop-shield.png").toString()
         readonly property string sprPlayerWalk: Qt.resolvedUrl("sprites/player-walk.png").toString()
         readonly property string sprCopWalk: Qt.resolvedUrl("sprites/cop-walk.png").toString()
+        readonly property string sprCopArmorWalk: Qt.resolvedUrl("sprites/cop-armor-walk.png").toString()
+        readonly property string sprCopShieldWalk: Qt.resolvedUrl("sprites/cop-shield-walk.png").toString()
         readonly property string sprGuns: Qt.resolvedUrl("sprites/guns.png").toString()
         readonly property string sprGrass: Qt.resolvedUrl("sprites/grass.png").toString()
         readonly property int walkFw: 200
@@ -253,8 +268,12 @@ Item {
         function bootArt() {
             loadImage(sprPlayer)
             loadImage(sprCop)
+            loadImage(sprCopArmor)
+            loadImage(sprCopShield)
             loadImage(sprPlayerWalk)
             loadImage(sprCopWalk)
+            loadImage(sprCopArmorWalk)
+            loadImage(sprCopShieldWalk)
             loadImage(sprGuns)
             loadImage(sprGrass)
         }
@@ -331,15 +350,6 @@ Item {
                 ctx.closePath(); ctx.fill()
             }
 
-            function gunCell(id) {
-                if (id === 3) return 0
-                if (id === 4) return 2
-                if (id === 6) return 5
-                if (id < 0 || id > 6) return 0
-                return id
-            }
-            function gunDual(id) { return id === 3 || id === 4 || id === 6 }
-
             var loot = f.pickups || []
             for (var li = 0; li < loot.length; li++) {
                 var L = loot[li]
@@ -364,8 +374,8 @@ Item {
                 ctx.lineWidth = 2
                 ctx.beginPath(); ctx.arc(lx, ly, lr * 2.55 * beat, 0, Math.PI * 2); ctx.stroke()
                 if (isWep && isImageLoaded(board.sprGuns)) {
-                    var cell = gunCell(lid)
-                    var two = gunDual(lid)
+                    var cell = root.gunCell(lid)
+                    var two = root.gunDual(lid)
                     var iw = lr * (two ? 3.2 : 4.2), ih = iw * (board.gunFh / board.gunFw)
                     if (two) {
                         ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
@@ -403,51 +413,68 @@ Item {
                 }
             }
 
-            function bodySize(r, cop) {
-                var sh = cop ? Math.max(64, r * 4.1) : Math.max(74, r * 4.6)
+            function bodySize(r, cop, kind) {
+                var mul = cop ? (kind === 2 ? 4.6 : kind === 1 ? 4.4 : 4.2) : 5.3
+                var sh = cop ? Math.max(72, r * mul) : Math.max(90, r * mul)
                 return { sh: sh, sw: sh * (board.walkFw / board.walkFh) }
+            }
+            function copIdle(kind) {
+                if (kind === 1) return board.sprCopArmor
+                if (kind === 2) return board.sprCopShield
+                return board.sprCop
+            }
+            function copWalk(kind) {
+                if (kind === 1) return board.sprCopArmorWalk
+                if (kind === 2) return board.sprCopShieldWalk
+                return board.sprCopWalk
+            }
+            function drawHeldGun(x, y, r, sw, destY, sh, wantLeft, gun) {
+                if (gun < 0 || !isImageLoaded(board.sprGuns)) return
+                var cell = root.gunCell(gun)
+                var two = root.gunDual(gun)
+                var ang = Math.atan2(root.aimY - y, root.aimX - x)
+                var gw = Math.max(54, r * 3.8)
+                var gh = gw * (board.gunFh / board.gunFw)
+                var handY = y + destY + sh * 0.47
+                var side = wantLeft ? -1 : 1
+                var offs = two ? [0.26, 0.08] : [0.28]
+                for (var hi = 0; hi < offs.length; hi++) {
+                    var hx = x + side * sw * offs[hi]
+                    var hy = handY + (two && hi === 1 ? 4 : 0)
+                    ctx.save()
+                    ctx.translate(hx, hy)
+                    ctx.rotate(ang)
+                    ctx.shadowColor = "rgba(0,0,0,0.55)"
+                    ctx.shadowBlur = 6
+                    ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
+                                  -gw * 0.12, -gh * 0.52, gw, gh)
+                    ctx.restore()
+                }
             }
             function drawSprite(x, y, r, dir, moving, tick, cop, kind, aim, gun) {
                 var d = dir || 0
                 if (d < 0 || d > 8) d = 0
-                var wantLeft
-                if (cop) wantLeft = (root.dirX[d] || 0) < 0
-                else if (moving && d !== 0) wantLeft = (root.dirX[d] || 0) < 0
-                else wantLeft = (root.aimX - x) < 0
-                var sz = bodySize(r, cop)
+                var wantLeft = cop ? ((root.dirX[d] || 0) < 0) : ((root.aimX - x) < 0)
+                var sz = bodySize(r, cop, kind)
                 var sh = sz.sh, sw = sz.sw
-                var idle = cop ? board.sprCop : board.sprPlayer
-                var walk = cop ? board.sprCopWalk : board.sprPlayerWalk
+                var idle = cop ? copIdle(kind) : board.sprPlayer
+                var walk = cop ? copWalk(kind) : board.sprPlayerWalk
                 var fr = moving ? (Math.floor(tick / 6) % board.walkN) : 0
                 var destY = -sh + r * 0.92
                 ctx.save()
                 ctx.translate(x, y)
-                ctx.fillStyle = "rgba(8,16,6,0.4)"
+                ctx.fillStyle = "rgba(8,16,6,0.45)"
                 ctx.beginPath()
-                ctx.arc(0, r * 0.88, sw * 0.22, 0, Math.PI * 2)
+                ctx.arc(0, r * 0.88, sw * 0.24, 0, Math.PI * 2)
                 ctx.fill()
-                // Art faces left; flip the whole body (guns included) to face right.
                 if (!wantLeft) ctx.scale(-1, 1)
                 if (moving && isImageLoaded(walk)) {
                     ctx.drawImage(walk, fr * board.walkFw, 0, board.walkFw, board.walkFh, -sw / 2, destY, sw, sh)
                 } else if (isImageLoaded(idle)) {
                     ctx.drawImage(idle, -sw / 2, destY, sw, sh)
                 }
-                if (gun >= 0 && isImageLoaded(board.sprGuns)) {
-                    var cell = gunCell(gun)
-                    var two = gunDual(gun)
-                    var gw = Math.max(20, r * 1.65)
-                    var gh = gw * (board.gunFh / board.gunFw)
-                    var hy = destY + sh * 0.50
-                    var hands = two ? [-sw * 0.20, -sw * 0.02] : [-sw * 0.18]
-                    for (var hi = 0; hi < hands.length; hi++) {
-                        var hx = hands[hi]
-                        // Grip in the palm, barrel toward facing (local -x). Negative width flips, no spin.
-                        ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
-                                      hx, hy - gh * 0.58, -gw, gh)
-                    }
-                }
                 ctx.restore()
+                if (!cop) drawHeldGun(x, y, r, sw, destY, sh, wantLeft, gun)
             }
 
             var ens = f.enemies || []
@@ -457,7 +484,7 @@ Item {
                 drawSprite(e[0], e[1], e[2], e[7] || 0, true, tick + j * 3, true, e[3], e[7] || 0, -1)
                 ctx.globalAlpha = 1
                 if (e[5] > 0) {
-                    var eh = bodySize(e[2], true).sh
+                    var eh = bodySize(e[2], true, e[3]).sh
                     var ey = e[1] - eh + e[2] * 0.25
                     var ew = Math.max(18, e[2] * 2)
                     ctx.fillStyle = "#1a1010"
@@ -490,10 +517,12 @@ Item {
                     ctx.lineWidth = 1.6
                     ctx.stroke()
                 } else {
-                    ctx.fillStyle = "rgba(255,210,80,0.35)"
-                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(5, g[2] * 1.4), 0, Math.PI * 2); ctx.fill()
+                    ctx.fillStyle = "rgba(255,210,80,0.45)"
+                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(6, g[2] * 1.7), 0, Math.PI * 2); ctx.fill()
                     ctx.fillStyle = root.cPing
-                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(3, g[2] * 0.9), 0, Math.PI * 2); ctx.fill()
+                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(4, g[2] * 1.05), 0, Math.PI * 2); ctx.fill()
+                    ctx.fillStyle = "#fff6c8"
+                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(2, g[2] * 0.4), 0, Math.PI * 2); ctx.fill()
                 }
             }
 
@@ -528,7 +557,7 @@ Item {
                     ctx.globalAlpha = 1
                 }
                 drawSprite(mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0, me.aim || me.dir || 0, me.wep === undefined ? 0 : me.wep)
-                var psh = bodySize(mr, false).sh
+                var psh = bodySize(mr, false, 0).sh
                 var barW = Math.max(32, mr * 2.4)
                 var barH = 5
                 var barY = my - psh + mr * 0.2
@@ -577,48 +606,83 @@ Item {
         id: topBar
         visible: root.fr !== null && (root.screen === "play" || root.screen === "checking")
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 56
+        height: 62
         color: "#e0101820"
         RowLayout {
-            anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
-            spacing: 14
-            Text {
-                color: root.cText; font.pixelSize: 16; font.bold: true
-                text: root.fr ? ("LEVEL " + root.fr.level) : ""
-            }
-            ColumnLayout {
-                Layout.preferredWidth: 180
+            anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+            spacing: 12
+            Column {
                 spacing: 3
+                Text {
+                    color: root.cText; font.pixelSize: 11; font.bold: true
+                    text: root.fr ? ("LEVEL " + root.fr.level) : ""
+                }
                 Rectangle {
-                    Layout.fillWidth: true; height: 10; radius: 5; color: root.cRaised
+                    width: 72; height: 4; radius: 2; color: root.cRaised
                     Rectangle {
-                        height: parent.height; radius: 5; color: root.cAccent
+                        height: parent.height; radius: 2; color: root.cAccent
                         width: parent.width * root.xpFrac
                     }
                 }
                 Text {
-                    color: root.cSub; font.pixelSize: 10
-                    text: root.fr ? ((root.fr.xp || 0) + " / " + root.fr.need + " XP  ·  wave " + root.fr.wave) : ""
+                    color: root.cFaint; font.pixelSize: 9
+                    text: root.fr ? ((root.fr.xp || 0) + "/" + root.fr.need + "  w" + root.fr.wave) : ""
                 }
             }
-            Text {
-                Layout.fillWidth: true
-                color: root.cGold; font.pixelSize: 12; elide: Text.ElideRight
-                text: root.boostLine
+            Row {
+                spacing: 10
+                Repeater {
+                    model: root.boostChips
+                    delegate: Column {
+                        spacing: 2
+                        Item {
+                            width: 22; height: 22; anchors.horizontalCenter: parent.horizontalCenter; clip: true
+                            Image {
+                                source: "sprites/hud-icons.png"
+                                x: -(modelData.icon || 0) * 22
+                                width: 176; height: 22
+                                smooth: true
+                            }
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            color: root.cGold; font.pixelSize: 9
+                            text: modelData.name || ""
+                        }
+                    }
+                }
+                Text {
+                    visible: root.boostChips.length === 0
+                    color: root.cFaint; font.pixelSize: 10
+                    text: "No boosts"
+                    anchors.verticalCenter: parent.verticalCenter
+                }
             }
+            Item { Layout.fillWidth: true }
             Text {
                 color: root.cText; font.pixelSize: 13
                 text: root.fr ? ("Score " + root.fr.score) : ""
             }
+            Column {
+                spacing: 2
+                Item {
+                    width: 56; height: 22; anchors.horizontalCenter: parent.horizontalCenter; clip: true
+                    Image {
+                        source: "sprites/guns.png"
+                        x: -root.gunCell(root.heldWep) * 56
+                        width: 392; height: 22
+                        smooth: true
+                    }
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    color: root.cSub; font.pixelSize: 10
+                    text: (root.wepName[root.heldWep] || "Pistol") + " L" + root.heldWepLv
+                }
+            }
             Text {
                 color: root.cSub; font.pixelSize: 12
-                text: {
-                    if (!root.fr) return ""
-                    var wep = root.wepName[root.fr.me && root.fr.me.wep ? root.fr.me.wep : 0] || "Pistol"
-                    var lv = (root.fr.me && root.fr.me.wepLv) ? root.fr.me.wepLv : 1
-                    var hp = root.fr.me ? (root.fr.me.hp + "/" + root.fr.me.maxHp) : ""
-                    return wep + " L" + lv + "  ·  HP " + hp
-                }
+                text: root.fr && root.fr.me ? ("HP " + root.fr.me.hp + "/" + root.fr.me.maxHp) : ""
             }
         }
     }
@@ -720,7 +784,7 @@ Item {
                         + "<b>WASD</b> or arrows move. <b>Mouse</b> aims and shoots. <b>Space</b> or Shift dashes.<br><br>"
                         + "You start with a pistol in hand. Rare drops spawn <b>away from you</b> — shotgun, machine gun, duals, lasers. "
                         + "Pick up the <b>same gun</b> again to level it (L1–L5). Dual drops put <b>two guns</b> in your hands. A <b>shield</b> explodes around you.<br><br>"
-                        + "Score grows when you <b>hit</b> someone and when you <b>kill</b> them. Packets are XP: levels cost more as you go, pick <b>1 of 3</b>. Cops start easy, then hit harder and come in bigger groups."
+                        + "Score grows when you <b>hit</b> someone and when you <b>kill</b> them. Packets are XP. Cops start in uniform, then <b>body armor</b>, then <b>riot shields</b>."
                 }
                 Text {
                     Layout.fillWidth: true; color: root.cSub; font.pixelSize: 14; wrapMode: Text.Wrap

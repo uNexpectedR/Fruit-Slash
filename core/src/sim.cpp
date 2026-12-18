@@ -237,10 +237,15 @@ void Sim::spawnGroup(int n) {
     const int64_t spread = 20 * kU;
     for (int i = 0; i < n; i++) {
         int kind = kKindTracker;
-        const int64_t roll = rng->below(100);
-        if (wave >= 6 && roll < 28) kind = kKindCensor;
-        else if (wave >= 3 && roll < 60) kind = kKindCrawler;
-        else if (wave >= 3 && roll < 78) kind = kKindTracker;
+        if (wave <= 1) {
+            kind = kKindTracker;
+        } else if (wave == 2) {
+            kind = (i == 0) ? kKindCrawler : kKindTracker;
+        } else {
+            const int64_t roll = rng->below(100);
+            if (wave >= 4 && roll < 30) kind = kKindCensor;
+            else if (roll < 58) kind = kKindCrawler;
+        }
         const int64_t jx = (int64_t)rng->below(9) - 4;
         const int64_t jy = (int64_t)rng->below(9) - 4;
         spawnEnemyAt(kind, ox + jx * spread, oy + jy * spread);
