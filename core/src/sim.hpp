@@ -68,13 +68,6 @@ inline int wepDualId(int w) {
     if (f == kWepLaser) return kWepDualLaser;
     return w;
 }
-inline int64_t wepRank(int w, int lv) {
-    if (w < 0 || w >= kWeapons) w = 0;
-    if (lv < 1) lv = 1;
-    int64_t r = kWepDmg[w] * 8 + lv * 5;
-    if (wepIsDual(w)) r += 15;
-    return r;
-}
 inline void bumpWepLv(int& lv) {
     if (lv < 1) lv = 1;
     else if (lv < kWepLvMax) lv++;
@@ -200,6 +193,7 @@ struct Sim {
     void reset(gk::Rng* r);
     void tick(int dir, bool dash, int pick, int aim);
     int64_t score() const { return hits + kills * kKillScore; }
+    void applyWeapon(int id);
 
 private:
     void moveNode(int dir, bool dash);
@@ -221,7 +215,6 @@ private:
     void killEnemy(Enemy& e);
     void collect();
     void collectLoot();
-    void applyWeapon(int id);
     void applyBoost(int id);
     void maybeLevel();
     void rollOffers();

@@ -196,11 +196,27 @@ static void shots_from_barrel() {
     CHECK(wdx < -kNodeR, "west shot should leave the barrel, not the chest (dx=%lld)", (long long)wdx);
 }
 
+static void dual_pickup_switches() {
+    Sim s;
+    s.reset(nullptr);
+    s.me.wep = kWepDualGun;
+    s.wepLv[kWepDualGun] = 2;
+    s.applyWeapon(kWepShotgun);
+    CHECK(s.me.wep == kWepShotgun, "dual pistols should switch to shotgun, got %d", s.me.wep);
+    s.me.wep = kWepDualMachine;
+    s.wepLv[kWepDualMachine] = 3;
+    s.applyWeapon(kWepLaser);
+    CHECK(s.me.wep == kWepLaser, "dual MG should switch to laser, got %d", s.me.wep);
+    s.me.wep = kWepDualGun;
+    s.applyWeapon(kWepPistol);
+    CHECK(s.me.wep == kWepDualGun, "same-family single must not drop dual, got %d", s.me.wep);
+}
+
 static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
     CHECK(spec().id == "peer-swarm", "spec id");
-    CHECK(spec().rulesVersion == 15, "rules %d", spec().rulesVersion);
+    CHECK(spec().rulesVersion == 16, "rules %d", spec().rulesVersion);
     CHECK(Node{}.hp == 2 && Node{}.maxHp == 2, "start hp");
     CHECK(levelNeed(1) == 16, "need L1 %lld", (long long)levelNeed(1));
     CHECK(levelNeed(3) > levelNeed(1), "levels should cost more XP");
@@ -283,6 +299,7 @@ int main() {
     claim_params();
     gun_levels_and_far_loot();
     shots_from_barrel();
+    dual_pickup_switches();
     progressive_cops_and_xp();
     if (fails) { printf("%d failed\n", fails); return 1; }
     printf("ok\n");

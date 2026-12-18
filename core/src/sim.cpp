@@ -540,11 +540,7 @@ void Sim::applyWeapon(int id) {
         }
         return;
     }
-    int curLv = wepLv[cur];
-    if (curLv < 1) curLv = 1;
-    int newLv = wepLv[id];
-    if (newLv < 1) newLv = 1;
-    if (wepRank(id, newLv) >= wepRank(cur, curLv)) me.wep = id;
+    me.wep = id;
 }
 
 void Sim::collectLoot() {
