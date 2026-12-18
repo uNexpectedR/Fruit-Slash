@@ -62,7 +62,7 @@ Item {
         var base = cell * 140
         if (cell === 0) return { sx: base + 4, sy: 3, sw: 81, sh: 66, gx: 0.18, gy: 0.78 }
         if (cell === 1) return { sx: base + 4, sy: 3, sw: 87, sh: 66, gx: 0.38, gy: 0.62 }
-        if (cell === 2) return { sx: base + 4, sy: 19, sw: 134, sh: 33, gx: 0.50, gy: 0.68 }
+        if (cell === 2) return { sx: base + 4, sy: 19, sw: 134, sh: 33, gx: 0.36, gy: 0.82 }
         if (cell === 5) return { sx: base + 4, sy: 3, sw: 123, sh: 66, gx: 0.14, gy: 0.55 }
         if (cell === 6) return { sx: base + 6, sy: 3, sw: 65, sh: 25, gx: 0.22, gy: 0.70 }
         return { sx: base + 4, sy: 3, sw: 90, sh: 66, gx: 0.20, gy: 0.60 }
@@ -486,11 +486,23 @@ Item {
                 var art = root.gunArt(cell)
                 var pitch = gunPitch(x, y)
                 var gw = Math.max(36, r * 2.2)
-                if (cell === 2 || cell === 5) gw = Math.max(48, r * 3.0)
                 var gh = gw * (art.sh / art.sw)
+                if (cell === 5) {
+                    gw = Math.max(48, r * 3.0)
+                    gh = gw * (art.sh / art.sw)
+                }
+                if (cell === 2) {
+                    // Keep the wooden forend tall enough to read, and put the hand on it.
+                    gw = Math.max(50, r * 2.8)
+                    gh = Math.max(24, r * 1.45)
+                }
                 var handY = y + destY + sh * 0.54
                 var screenRight = x + sw * 0.20
-                var rhx = x + sw * 0.20
+                if (cell === 2) {
+                    handY = y + destY + sh * 0.62
+                    screenRight = x + sw * 0.22
+                }
+                var rhx = cell === 2 ? (x + sw * 0.22) : (x + sw * 0.20)
                 var lhx = x - sw * 0.20
                 var spots = two ? [rhx, lhx] : [screenRight]
                 for (var hi = 0; hi < spots.length; hi++) {
@@ -667,7 +679,7 @@ Item {
                 if (meshStacks > 0) {
                     // Slow standing aura only — no per-shot ring (that blinked on every fire).
                     var breathe = 0.5 + 0.5 * Math.sin(tick * 0.035)
-                    var aura = mr * (5.2 + 0.45 * meshStacks) + 6 * breathe
+                    var aura = mr * (4.4 + 0.4 * meshStacks) + 5 * breathe
                     ctx.fillStyle = "rgba(70,200,180," + (0.07 + 0.03 * breathe).toFixed(3) + ")"
                     ctx.beginPath(); ctx.arc(mx, my, aura, 0, Math.PI * 2); ctx.fill()
                     ctx.strokeStyle = "#7ae0c8"
