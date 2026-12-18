@@ -397,17 +397,19 @@ Item {
                     var cell = root.gunCell(lid)
                     var two = root.gunDual(lid)
                     var art = root.gunArt(cell)
-                    // Fixed pickup size — do not scale with loot radius (that made start-of-run guns huge).
-                    var maxW = two ? 32 : 44
-                    var maxH = 20
-                    var s = Math.min(maxW / art.sw, maxH / art.sh)
-                    var iw = Math.max(18, art.sw * s)
-                    var ih = Math.max(12, art.sh * s)
+                    // One readable size for every drop — not loot-radius scaled, not a 20px stamp.
+                    var boxW = two ? 38 : 72
+                    var boxH = 36
+                    var s = Math.min(boxW / art.sw, boxH / art.sh)
+                    var iw = Math.max(24, art.sw * s)
+                    var ih = Math.max(16, art.sh * s)
+                    ctx.fillStyle = "rgba(8,12,10,0.55)"
+                    ctx.beginPath(); ctx.arc(lx, ly, Math.max(iw, ih) * 0.72 + 6, 0, Math.PI * 2); ctx.fill()
                     if (two) {
                         ctx.drawImage(board.sprGuns, art.sx, art.sy, art.sw, art.sh,
-                                      lx - iw - 3, ly - ih / 2, iw, ih)
+                                      lx - iw - 4, ly - ih / 2, iw, ih)
                         ctx.drawImage(board.sprGuns, art.sx, art.sy, art.sw, art.sh,
-                                      lx + 3, ly - ih / 2, iw, ih)
+                                      lx + 4, ly - ih / 2, iw, ih)
                     } else {
                         ctx.drawImage(board.sprGuns, art.sx, art.sy, art.sw, art.sh,
                                       lx - iw / 2, ly - ih / 2, iw, ih)
@@ -430,12 +432,12 @@ Item {
                         ctx.fillStyle = "#b8ff90"
                         ctx.fillText("LV+", lx, ly + ih / 2 + 17)
                     } else {
-                        ctx.font = "bold 12px sans-serif"
+                        ctx.font = "bold 14px sans-serif"
                         ctx.textAlign = "center"
                         ctx.fillStyle = "#101820"
-                        ctx.fillText(root.wepName[lid] || "Gun", lx + 1, ly + ih / 2 + 16)
+                        ctx.fillText(root.wepName[lid] || "Gun", lx + 1, ly + ih / 2 + 18)
                         ctx.fillStyle = "#fff6c8"
-                        ctx.fillText(root.wepName[lid] || "Gun", lx, ly + ih / 2 + 15)
+                        ctx.fillText(root.wepName[lid] || "Gun", lx, ly + ih / 2 + 17)
                     }
                     ctx.textAlign = "start"
                 } else if (shieldDrop) {
@@ -953,10 +955,12 @@ Item {
                 spacing: 14
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignTop
                     spacing: 22
                     visible: cardBox.titleScreen
                     ColumnLayout {
                         Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
                         spacing: 10
                         Image {
                             Layout.alignment: Qt.AlignHCenter
@@ -989,13 +993,16 @@ Item {
                     Rectangle {
                         visible: root.width >= 620
                         Layout.preferredWidth: 1
-                        Layout.preferredHeight: 220
+                        Layout.fillHeight: true
+                        Layout.alignment: Qt.AlignTop
                         color: root.cLine
                     }
                     ColumnLayout {
                         visible: root.width >= 620
                         Layout.preferredWidth: 240
                         Layout.maximumWidth: 260
+                        Layout.alignment: Qt.AlignTop
+                        Layout.fillHeight: true
                         spacing: 6
                         Text { color: root.cText; font.pixelSize: 16; font.bold: true; text: "Leaderboard" }
                         Text {
