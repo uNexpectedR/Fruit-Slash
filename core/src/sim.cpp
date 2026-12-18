@@ -427,23 +427,25 @@ void Sim::fire() {
     const bool dual = me.wep == kWepDualGun || me.wep == kWepDualShot || me.wep == kWepDualLaser;
     const int64_t fx = (int64_t)C256[aim] * kMuzzle / 1024;
     const int64_t fy = (int64_t)S256[aim] * kMuzzle / 1024;
-    const int64_t hs = C256[aim] >= 0 ? 1 : -1;
+    const bool faceRight = C256[aim] >= 0;
+    const int64_t rhx = faceRight ? -kHandRight : kHandRight;
+    const int64_t lhx = faceRight ? kHandLeft : -kHandLeft;
+    const int64_t rx = clampW(me.x + rhx + fx);
+    const int64_t ry = clampW(me.y + kHandY + fy);
+    const int64_t lx = clampW(me.x + lhx + fx);
+    const int64_t ly = clampW(me.y + kHandY + fy);
     if (dual) {
-        const int64_t x0 = clampW(me.x + hs * kHandX0 + fx);
-        const int64_t y0 = clampW(me.y + kHandY + fy);
-        const int64_t x1 = clampW(me.x + hs * kHandX1 + fx);
-        const int64_t y1 = clampW(me.y + kHandY1 + fy);
         if (shotgun && me.wep != kWepDualLaser) {
-            emitSpread(aim, x0, y0, dmg, pierce, speed, life, style);
-            emitSpread(aim, x1, y1, dmg, pierce, speed, life, style);
+            emitSpread(aim, rx, ry, dmg, pierce, speed, life, style);
+            emitSpread(aim, lx, ly, dmg, pierce, speed, life, style);
         } else {
-            emitShot(aim, x0, y0, dmg, pierce, speed, life, style);
-            emitShot(aim, x1, y1, dmg, pierce, speed, life, style);
+            emitShot(aim, rx, ry, dmg, pierce, speed, life, style);
+            emitShot(aim, lx, ly, dmg, pierce, speed, life, style);
         }
     } else if (shotgun) {
-        emitSpread(aim, clampW(me.x + hs * kHandX + fx), clampW(me.y + kHandY + fy), dmg, pierce, speed, life, style);
+        emitSpread(aim, rx, ry, dmg, pierce, speed, life, style);
     } else {
-        emitShot(aim, clampW(me.x + hs * kHandX + fx), clampW(me.y + kHandY + fy), dmg, pierce, speed, life, style);
+        emitShot(aim, rx, ry, dmg, pierce, speed, life, style);
     }
     if (up[kUpMesh] > 0) pulse((88 + 18 * up[kUpMesh]) * kU, 2 + up[kUpMesh]);
 }

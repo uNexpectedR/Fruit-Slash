@@ -48,8 +48,8 @@ int packFromView(const json& in, int& lastAim) {
 int64_t vx(int64_t world, int64_t origin, int64_t w) {
     return (world - origin) * w / kViewW + w / 2;
 }
-int64_t vy(int64_t world, int64_t origin, int64_t h) {
-    return (world - origin) * h / kViewH + h / 2;
+int64_t vy(int64_t world, int64_t origin, int64_t w, int64_t h) {
+    return (world - origin) * w / kViewW + h / 2;
 }
 int64_t vr(int64_t r, int64_t w) {
     int64_t o = r * w / kViewW;
@@ -101,31 +101,31 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
         json enemies = json::array();
         for (const Enemy& e : s.enemies) {
             if (!e.alive) continue;
-            const int64_t x = vx(e.x, ox, ww), y = vy(e.y, oy, hh), r = vr(e.r, ww);
+            const int64_t x = vx(e.x, ox, ww), y = vy(e.y, oy, ww, hh), r = vr(e.r, ww);
             if (x < -r || y < -r || x > ww + r || y > hh + r) continue;
             enemies.push_back({x, y, r, e.kind, e.hp, e.maxHp, e.slow > 0 ? 1 : 0, e.dir});
         }
         json pings = json::array();
         for (const Ping& p : s.pings) {
             if (!p.alive) continue;
-            pings.push_back({vx(p.x, ox, ww), vy(p.y, oy, hh), vr(p.r, ww), p.style, p.dir});
+            pings.push_back({vx(p.x, ox, ww), vy(p.y, oy, ww, hh), vr(p.r, ww), p.style, p.dir});
         }
         json drops = json::array();
         for (const Packet& p : s.packets) {
             if (!p.alive) continue;
-            drops.push_back({vx(p.x, ox, ww), vy(p.y, oy, hh)});
+            drops.push_back({vx(p.x, ox, ww), vy(p.y, oy, ww, hh)});
         }
         json loot = json::array();
         for (const Pickup& p : s.pickups) {
             if (!p.alive) continue;
-            loot.push_back({vx(p.x, ox, ww), vy(p.y, oy, hh), vr(kLootR, ww), p.kind, p.id});
+            loot.push_back({vx(p.x, ox, ww), vy(p.y, oy, ww, hh), vr(kLootR, ww), p.kind, p.id});
         }
         json trail = json::array();
         const int n = s.trailN;
         for (int k = n - 1; k >= 0; k--) {
             const TrailPt& pt = s.trail[(s.trailI - 1 - k + kTrail * 4) % kTrail];
             trail.push_back(vx(pt.x, ox, ww));
-            trail.push_back(vy(pt.y, oy, hh));
+            trail.push_back(vy(pt.y, oy, ww, hh));
         }
         json offered = json::array();
         if (s.choosing) {
@@ -151,7 +151,7 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
         out["burst"] = {
             {"on", s.burst.life > 0},
             {"x", vx(s.burst.x, ox, ww)},
-            {"y", vy(s.burst.y, oy, hh)},
+            {"y", vy(s.burst.y, oy, ww, hh)},
             {"r", vr(s.burst.r, ww)},
             {"life", s.burst.life},
             {"max", s.burst.max}
@@ -173,7 +173,7 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
         out["seconds"] = s.aliveTicks / kTickHz;
         out["goal"] = g.params().goal;
         out["world"] = {
-            {"x", vx(0, ox, ww)}, {"y", vy(0, oy, hh)},
+            {"x", vx(0, ox, ww)}, {"y", vy(0, oy, ww, hh)},
             {"s", vr(kWorld, ww)}, {"grid", vr(40 * kU, ww)}
         };
     };

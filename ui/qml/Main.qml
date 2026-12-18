@@ -299,9 +299,27 @@ Item {
                 ctx.fillStyle = root.cGrass
                 ctx.fillRect(0, 0, w, h)
             }
-            ctx.strokeStyle = "#163a1c"
-            ctx.lineWidth = 4
-            ctx.strokeRect(world.x, world.y, world.s, world.s)
+            var wx = world.x, wy = world.y, ws = world.s
+            var hedge = Math.max(16, ws * 0.01)
+            ctx.fillStyle = "#163a18"
+            ctx.fillRect(wx, wy, ws, hedge)
+            ctx.fillRect(wx, wy + ws - hedge, ws, hedge)
+            ctx.fillRect(wx, wy, hedge, ws)
+            ctx.fillRect(wx + ws - hedge, wy, hedge, ws)
+            ctx.fillStyle = "rgba(255,232,150,0.06)"
+            for (var di = 0; di < 9; di++) {
+                ctx.beginPath()
+                ctx.arc(wx + ((di * 173 + 50) % Math.max(1, ws)),
+                        wy + ((di * 97 + 70) % Math.max(1, ws)),
+                        64 + (di % 3) * 16, 0, Math.PI * 2)
+                ctx.fill()
+            }
+            ctx.strokeStyle = "#7cb85a"
+            ctx.lineWidth = 3
+            ctx.strokeRect(wx + hedge * 0.4, wy + hedge * 0.4, ws - hedge * 0.8, ws - hedge * 0.8)
+            ctx.strokeStyle = "#0c2410"
+            ctx.lineWidth = 6
+            ctx.strokeRect(wx, wy, ws, ws)
 
             var tick = f.t || 0
             var burst = f.burst
@@ -429,27 +447,43 @@ Item {
                 if (kind === 2) return board.sprCopShieldWalk
                 return board.sprCopWalk
             }
+            function gunPitch(x, y) {
+                var dx = root.aimX - x
+                var dy = root.aimY - y
+                var adx = Math.abs(dx) < 1 ? 1 : Math.abs(dx)
+                return Math.atan2(dy, adx)
+            }
             function drawHeldGun(x, y, r, sw, destY, sh, wantLeft, gun) {
                 if (gun < 0 || !isImageLoaded(board.sprGuns)) return
                 var cell = root.gunCell(gun)
                 var two = root.gunDual(gun)
+                var pitch = gunPitch(x, y)
                 var ang = Math.atan2(root.aimY - y, root.aimX - x)
-                var gw = Math.max(54, r * 3.8)
+                var gw = Math.max(56, r * 4)
                 var gh = gw * (board.gunFh / board.gunFw)
                 var handY = y + destY + sh * 0.47
-                var side = wantLeft ? -1 : 1
-                var offs = two ? [0.26, 0.08] : [0.28]
-                for (var hi = 0; hi < offs.length; hi++) {
-                    var hx = x + side * sw * offs[hi]
-                    var hy = handY + (two && hi === 1 ? 4 : 0)
+                var rhx = x + (wantLeft ? 1 : -1) * sw * 0.26
+                var lhx = x + (wantLeft ? -1 : 1) * sw * 0.22
+                var spots = two ? [rhx, lhx] : [rhx]
+                var firing = f.pings && f.pings.length
+                for (var hi = 0; hi < spots.length; hi++) {
+                    var hx = spots[hi]
+                    var hy = handY + (two && hi === 1 ? 3 : 0)
                     ctx.save()
                     ctx.translate(hx, hy)
-                    ctx.rotate(ang)
-                    ctx.shadowColor = "rgba(0,0,0,0.55)"
-                    ctx.shadowBlur = 6
+                    if (wantLeft) ctx.scale(-1, 1)
+                    ctx.rotate(pitch)
                     ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
                                   -gw * 0.12, -gh * 0.52, gw, gh)
                     ctx.restore()
+                    if (firing) {
+                        var bx = hx + Math.cos(ang) * gw * 0.82
+                        var by = hy + Math.sin(ang) * gw * 0.82
+                        ctx.fillStyle = "rgba(255,210,80,0.5)"
+                        ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill()
+                        ctx.fillStyle = "#fff6c8"
+                        ctx.beginPath(); ctx.arc(bx, by, 3.2, 0, Math.PI * 2); ctx.fill()
+                    }
                 }
             }
             function drawSprite(x, y, r, dir, moving, tick, cop, kind, aim, gun) {
@@ -464,10 +498,13 @@ Item {
                 var destY = -sh + r * 0.92
                 ctx.save()
                 ctx.translate(x, y)
-                ctx.fillStyle = "rgba(8,16,6,0.45)"
+                ctx.save()
+                ctx.scale(1, 0.34)
+                ctx.fillStyle = "rgba(6,14,4,0.5)"
                 ctx.beginPath()
-                ctx.arc(0, r * 0.88, sw * 0.24, 0, Math.PI * 2)
+                ctx.arc(0, (r * 0.9) / 0.34, sw * 0.27, 0, Math.PI * 2)
                 ctx.fill()
+                ctx.restore()
                 if (!wantLeft) ctx.scale(-1, 1)
                 if (moving && isImageLoaded(walk)) {
                     ctx.drawImage(walk, fr * board.walkFw, 0, board.walkFw, board.walkFh, -sw / 2, destY, sw, sh)
@@ -488,44 +525,54 @@ Item {
                     var eh = bodySize(e[2], true, e[3]).sh
                     var ey = e[1] - eh + e[2] * 0.25
                     var ew = Math.max(18, e[2] * 2)
+                    ctx.fillStyle = "rgba(10,8,8,0.9)"
+                    ctx.fillRect(e[0] - ew / 2 - 1, ey - 1, ew + 2, 6)
                     ctx.fillStyle = "#1a1010"
-                    ctx.fillRect(e[0] - ew / 2, ey, ew, 3)
+                    ctx.fillRect(e[0] - ew / 2, ey, ew, 4)
                     ctx.fillStyle = root.cBad
-                    ctx.fillRect(e[0] - ew / 2, ey, ew * Math.max(0, e[4] / e[5]), 3)
+                    ctx.fillRect(e[0] - ew / 2, ey, ew * Math.max(0, e[4] / e[5]), 4)
                 }
             }
 
             var pings = f.pings || []
+            ctx.lineCap = "round"
             for (var n = 0; n < pings.length; n++) {
                 var g = pings[n]
                 var laserShot = g[3] === 1
                 var pang = ((g[4] || 0) & 255) * Math.PI / 128
                 var pdx = Math.cos(pang), pdy = Math.sin(pang)
                 if (laserShot) {
-                    var lx1 = g[0] - pdx * 16
-                    var ly1 = g[1] - pdy * 16
-                    var lx2 = g[0] + pdx * 22
-                    var ly2 = g[1] + pdy * 22
+                    var lx1 = g[0] - pdx * 22
+                    var ly1 = g[1] - pdy * 22
+                    var lx2 = g[0] + pdx * 28
+                    var ly2 = g[1] + pdy * 28
                     ctx.strokeStyle = "#148a9a"
-                    ctx.lineWidth = 8
-                    ctx.globalAlpha = 0.45
+                    ctx.lineWidth = 9
+                    ctx.globalAlpha = 0.4
                     ctx.beginPath(); ctx.moveTo(lx1, ly1); ctx.lineTo(lx2, ly2); ctx.stroke()
                     ctx.strokeStyle = "#5cf0ff"
-                    ctx.lineWidth = 4
+                    ctx.lineWidth = 4.5
                     ctx.globalAlpha = 1
                     ctx.stroke()
                     ctx.strokeStyle = "#e8ffff"
-                    ctx.lineWidth = 1.6
+                    ctx.lineWidth = 1.8
                     ctx.stroke()
                 } else {
-                    ctx.fillStyle = "rgba(255,210,80,0.45)"
-                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(6, g[2] * 1.7), 0, Math.PI * 2); ctx.fill()
+                    ctx.strokeStyle = "rgba(255,210,90,0.7)"
+                    ctx.lineWidth = 3.4
+                    ctx.beginPath()
+                    ctx.moveTo(g[0] - pdx * 20, g[1] - pdy * 20)
+                    ctx.lineTo(g[0] + pdx * 8, g[1] + pdy * 8)
+                    ctx.stroke()
+                    ctx.fillStyle = "rgba(255,210,80,0.5)"
+                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(7, g[2] * 1.85), 0, Math.PI * 2); ctx.fill()
                     ctx.fillStyle = root.cPing
-                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(4, g[2] * 1.05), 0, Math.PI * 2); ctx.fill()
+                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(4.5, g[2] * 1.1), 0, Math.PI * 2); ctx.fill()
                     ctx.fillStyle = "#fff6c8"
-                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(2, g[2] * 0.4), 0, Math.PI * 2); ctx.fill()
+                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(2.2, g[2] * 0.42), 0, Math.PI * 2); ctx.fill()
                 }
             }
+            ctx.globalAlpha = 1
 
             var me = f.me
             if (me) {
@@ -560,22 +607,33 @@ Item {
                 drawSprite(mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0, me.aim || me.dir || 0, me.wep === undefined ? 0 : me.wep)
                 var psz = bodySize(mr, false, 0)
                 var psh = psz.sh, psw = psz.sw
+                var hp = Math.max(0, me.hp || 0)
+                var maxHp = Math.max(1, me.maxHp || 1)
+                var hpFrac = Math.min(1, hp / maxHp)
+                var hpCol = hpFrac > 0.35 ? "#5fbf7f" : root.cBad
                 var barW = 7
                 var barH = Math.max(28, psh * 0.42)
                 var barX = mx - psw / 2 - barW - 10
                 var barY = my - barH * 0.35
-                var hp = Math.max(0, me.hp || 0)
-                var maxHp = Math.max(1, me.maxHp || 1)
                 ctx.fillStyle = "rgba(10,8,8,0.85)"
                 ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2)
                 ctx.fillStyle = "#2a1212"
                 ctx.fillRect(barX, barY, barW, barH)
-                var filled = barH * Math.min(1, hp / maxHp)
-                ctx.fillStyle = hp / maxHp > 0.35 ? "#5fbf7f" : root.cBad
-                ctx.fillRect(barX, barY + barH - filled, barW, filled)
+                ctx.fillStyle = hpCol
+                ctx.fillRect(barX, barY + barH - barH * hpFrac, barW, barH * hpFrac)
                 ctx.strokeStyle = "#f4f7f6"
                 ctx.lineWidth = 1
                 ctx.strokeRect(barX, barY, barW, barH)
+                var headY = my - psh + mr * 0.92 - 14
+                var headW = Math.max(36, psw * 0.7)
+                ctx.fillStyle = "rgba(10,8,8,0.9)"
+                ctx.fillRect(mx - headW / 2 - 1, headY - 1, headW + 2, 8)
+                ctx.fillStyle = "#2a1212"
+                ctx.fillRect(mx - headW / 2, headY, headW, 6)
+                ctx.fillStyle = hpCol
+                ctx.fillRect(mx - headW / 2, headY, headW * hpFrac, 6)
+                ctx.strokeStyle = "#f4f7f6"
+                ctx.strokeRect(mx - headW / 2, headY, headW, 6)
                 if (me.trace > 0) {
                     ctx.strokeStyle = root.cTrace
                     ctx.globalAlpha = Math.min(0.8, me.trace / 80)
