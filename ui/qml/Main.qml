@@ -455,7 +455,15 @@ Item {
                 var adx = Math.abs(dx) < 1 ? 1 : Math.abs(dx)
                 return Math.atan2(dy, adx)
             }
-            function drawHeldGun(x, y, r, sw, destY, sh, wantLeft, gun) {
+            function lookLeftFromAim(px, aimByte) {
+                // Face the shot, never the walk dir. Aim 0 is east/right (falsy in JS).
+                if (typeof aimByte === "number") {
+                    var a = aimByte & 255
+                    return a > 64 && a < 192
+                }
+                return root.aimX < px
+            }
+            function drawHeldGun(x, y, r, sw, destY, sh, lookLeft, gun) {
                 if (gun < 0 || !isImageLoaded(board.sprGuns)) return
                 var cell = root.gunCell(gun)
                 var two = root.gunDual(gun)
@@ -464,16 +472,16 @@ Item {
                 var gh = gw * (board.gunFh / board.gunFw)
                 var handY = y + destY + sh * 0.47
                 var screenRight = x + sw * 0.26
-                var rhx = x + (wantLeft ? 1 : -1) * sw * 0.26
-                var lhx = x + (wantLeft ? -1 : 1) * sw * 0.22
+                var rhx = x + (lookLeft ? 1 : -1) * sw * 0.26
+                var lhx = x + (lookLeft ? -1 : 1) * sw * 0.22
                 var spots = two ? [rhx, lhx] : [screenRight]
                 for (var hi = 0; hi < spots.length; hi++) {
                     var hx = spots[hi]
                     var hy = handY + (two && hi === 1 ? 3 : 0)
                     ctx.save()
                     ctx.translate(hx, hy)
-                    // Gun sheet barrels face left. Flip when aiming right so the muzzle matches aim.
-                    if (!wantLeft) ctx.scale(-1, 1)
+                    // Gun sheet barrels face left. Flip when looking right so the muzzle matches aim.
+                    if (!lookLeft) ctx.scale(-1, 1)
                     ctx.rotate(pitch)
                     ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
                                   -gw * 0.88, -gh * 0.52, gw, gh)
@@ -483,7 +491,7 @@ Item {
             function drawSprite(x, y, r, dir, moving, tick, cop, kind, aim, gun) {
                 var d = dir || 0
                 if (d < 0 || d > 8) d = 0
-                var wantLeft = cop ? ((root.dirX[d] || 0) < 0) : ((root.aimX - x) < 0)
+                var lookLeft = cop ? ((root.dirX[d] || 0) < 0) : lookLeftFromAim(x, aim)
                 var sz = bodySize(r, cop, kind)
                 var sh = sz.sh, sw = sz.sw
                 var idle = cop ? copIdle(kind) : board.sprPlayer
@@ -499,14 +507,15 @@ Item {
                 ctx.arc(0, (r * 0.9) / 0.34, sw * 0.27, 0, Math.PI * 2)
                 ctx.fill()
                 ctx.restore()
-                if (!wantLeft) ctx.scale(-1, 1)
+                // Sheet faces left. Mirror only when looking right (aim), never for WASD.
+                if (!lookLeft) ctx.scale(-1, 1)
                 if (moving && isImageLoaded(walk)) {
                     ctx.drawImage(walk, fr * board.walkFw, 0, board.walkFw, board.walkFh, -sw / 2, destY, sw, sh)
                 } else if (isImageLoaded(idle)) {
                     ctx.drawImage(idle, -sw / 2, destY, sw, sh)
                 }
                 ctx.restore()
-                if (!cop) drawHeldGun(x, y, r, sw, destY, sh, wantLeft, gun)
+                if (!cop) drawHeldGun(x, y, r, sw, destY, sh, lookLeft, gun)
             }
 
             var ens = f.enemies || []
@@ -633,7 +642,9 @@ Item {
                     ctx.beginPath(); ctx.arc(mx, my, mr + 36, 0, Math.PI * 2); ctx.stroke()
                     ctx.globalAlpha = 1
                 }
-                drawSprite(mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0, me.aim || me.dir || 0, me.wep === undefined ? 0 : me.wep)
+                drawSprite(mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0,
+                           (me.aim !== undefined && me.aim !== null) ? me.aim : 0,
+                           me.wep === undefined ? 0 : me.wep)
                 var psz = bodySize(mr, false, 0)
                 var psh = psz.sh, psw = psz.sw
                 var hp = Math.max(0, me.hp || 0)
