@@ -1,0 +1,42 @@
+{
+  "name": "fruit_slash_core",
+  "display_name": "Fruit Slash Core",
+  "icon": "icon.png",
+  "version": "0.2.0",
+  "type": "core",
+  "interface": "universal",
+  "category": "games",
+  "description": "Fruit Slash on gamekit (the Logos game SDK): slash fruit with a machete, three lives, every five fruits a chunk of provable work, the game loop and record, the check of a finished game, an RLN membership claim for a win (produce_auth / verify_auth), and the endless-mode leaderboard (scores checked by replay, over Logos Delivery)",
+  "main": "fruit_slash_core_plugin",
+  "dependencies": [
+    {
+      "name": "delivery_module",
+      "version": ">=0.4.0"
+    }
+  ],
+  "nix": {
+    "packages": {
+      "build": [
+        "libsodium",
+        "curl"
+      ],
+      "runtime": [
+        "libsodium",
+        "curl"
+      ]
+    },
+    "external_libraries": [],
+    "cmake": {
+      "find_packages": [],
+      "extra_sources": [],
+      "extra_include_dirs": [
+        "src",
+        "gk"
+      ],
+      "extra_link_libraries": []
+    }
+  },
+  "optional_dependencies": [
+    "rln_module"
+  ]
+}
