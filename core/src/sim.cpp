@@ -9,7 +9,7 @@ namespace {
 const int COS[9] = {0, 0, 724, 1024, 724, 0, -724, -1024, -724};
 const int SIN[9] = {0, -1024, -724, 0, 724, 1024, 724, 0, -724};
 
-const int64_t kKindR[3] = {12 * kU, 14 * kU, 16 * kU};
+const int64_t kKindR[3] = {18 * kU, 20 * kU, 22 * kU};
 const int64_t kKindHp[3] = {3, 7, 10};
 const int64_t kKindSp[3] = {96, 54, 72};
 
@@ -132,7 +132,7 @@ void Sim::trailPush() {
 }
 
 void Sim::trailHit() {
-    if (trailN < 2) return;
+    return; // walking leaves no line and no trail damage
     const int64_t rr = (12 * kU) * (12 * kU);
     for (Enemy& e : enemies) {
         if (!e.alive) continue;
@@ -320,7 +320,7 @@ void Sim::emitSpread(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce,
 
 void Sim::pulse(int64_t radius, int64_t dmg) {
     if (radius < 0) radius = 0;
-    burst = {me.x, me.y, radius, 12};
+    burst = {me.x, me.y, radius, 26, 26};
     const int64_t rr = radius * radius;
     for (Enemy& e : enemies) {
         if (!e.alive) continue;
@@ -374,7 +374,7 @@ void Sim::fire() {
     } else {
         emitShot(aim, me.x, me.y, dmg, pierce, speed, life, style);
     }
-    if (up[kUpMesh] > 0) pulse((36 + 10 * up[kUpMesh]) * kU, up[kUpMesh]);
+    if (up[kUpMesh] > 0) pulse((88 + 18 * up[kUpMesh]) * kU, 2 + up[kUpMesh]);
 }
 
 void Sim::movePings() {
@@ -433,7 +433,7 @@ void Sim::applyBoost(int id) {
     } else if (id == kBoostShield) {
         me.maxHp++;
         me.hp++;
-        pulse(78 * kU, 5 + up[kUpWaku]);
+        pulse(168 * kU, 8 + up[kUpWaku]);
     } else if (id == kBoostDash) {
         if (up[kUpBand] < kUpMax) up[kUpBand]++;
     } else if (id == kBoostTrigger) {

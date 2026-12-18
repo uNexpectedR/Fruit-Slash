@@ -6,7 +6,7 @@
   "author": "uNexpectedR",
   "type": "ui_qml",
   "category": "games",
-  "description": "A small runner in black sunglasses on park grass. You leave a line behind you. Cops arrive in groups. Drops: shotgun, machine gun, dual guns, dual shotguns, laser, dual lasers, shield burst. Hit and kill to score. Built on gamekit, the Logos game SDK.",
+  "description": "A sunglass tactical on park grass. Cops arrive in groups. Drops: shotgun, machine gun, dual guns, dual shotguns, laser, dual lasers, shield burst. Hit and kill to score. Built on gamekit, the Logos game SDK.",
   "view": "qml/Main.qml",
   "dependencies": [
     "peer_swarm_core"

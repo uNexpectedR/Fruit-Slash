@@ -59,7 +59,7 @@ constexpr int kMaxPickups = 12;
 constexpr int kTrail = 96;
 constexpr int64_t kKillScore = 8;
 
-constexpr int64_t kNodeR = 14 * kU;
+constexpr int64_t kNodeR = 24 * kU;
 constexpr int64_t kBaseSpeed = 140;
 constexpr int64_t kDashTicks = 8;
 constexpr int64_t kDashCd = 48;
@@ -73,7 +73,7 @@ constexpr int64_t kPingR = 4 * kU;
 constexpr int64_t kLaserR = 3 * kU;
 constexpr int64_t kMagnet = 90 * kU;
 constexpr int64_t kTraceMax = 80;
-constexpr int64_t kLootR = 8 * kU;
+constexpr int64_t kLootR = 11 * kU;
 
 struct Node {
     int64_t x = kWorld / 2, y = kWorld / 2;
@@ -119,7 +119,7 @@ struct TrailPt {
 };
 
 struct Burst {
-    int64_t x = 0, y = 0, r = 0, life = 0;
+    int64_t x = 0, y = 0, r = 0, life = 0, max = 0;
 };
 
 struct Sim {

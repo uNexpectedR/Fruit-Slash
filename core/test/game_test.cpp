@@ -144,7 +144,7 @@ static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
     CHECK(spec().id == "peer-swarm", "spec id");
-    CHECK(spec().rulesVersion == 2, "rules %d", spec().rulesVersion);
+    CHECK(spec().rulesVersion == 4, "rules %d", spec().rulesVersion);
 }
 
 int main() {

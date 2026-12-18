@@ -140,7 +140,8 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
             {"x", vx(s.burst.x, ox, ww)},
             {"y", vy(s.burst.y, oy, hh)},
             {"r", vr(s.burst.r, ww)},
-            {"life", s.burst.life}
+            {"life", s.burst.life},
+            {"max", s.burst.max}
         };
         out["xp"] = s.xp;
         out["need"] = s.need;

@@ -2,7 +2,7 @@
 // sends keys. Rules, record, proof of work, check and claim live in the core.
 //
 // WASD / arrows move. Space or Shift dashes (i-frames). Pistol auto-fires. Cops chase in groups.
-// Park grass, a line in the grass behind you. Score is hits plus kills. R / Enter restarts.
+// Park grass, Jensen-style sunglass runner, cops in groups. Score is hits plus kills. R / Enter restarts.
 
 import QtQuick
 import QtQuick.Controls
@@ -29,8 +29,6 @@ Item {
     readonly property color cOk: tok(pal.success, "#5fbf7f")
     readonly property color cBad: tok(pal.error, "#ef6f6c")
     readonly property color cPing: "#f2d36b"
-    readonly property color cTrail: "#d8e05a"
-    readonly property color cTrailDirt: "#6b5a32"
     readonly property color cGrass: "#3d9a4a"
     readonly property color cGrassDark: "#2e7a38"
     readonly property color cGrassLite: "#54b05a"
@@ -217,89 +215,75 @@ Item {
         anchors.fill: parent
         visible: root.fr !== null
         renderStrategy: Canvas.Cooperative
+        readonly property string sprPlayer: Qt.resolvedUrl("sprites/player.png").toString()
+        readonly property string sprCop: Qt.resolvedUrl("sprites/cop.png").toString()
+        readonly property string sprGrass: Qt.resolvedUrl("sprites/grass.png").toString()
+        function bootArt() {
+            loadImage(sprPlayer)
+            loadImage(sprCop)
+            loadImage(sprGrass)
+        }
+        Component.onCompleted: bootArt()
+        onImageLoaded: requestPaint()
         onPaint: {
             var ctx = getContext("2d")
             var w = width, h = height
-            ctx.fillStyle = root.cGrass
-            ctx.fillRect(0, 0, w, h)
             var f = root.fr
             if (!f) return
             var world = f.world || { x: 0, y: 0, s: w, grid: 40 }
-            var step = Math.max(22, world.grid || 40)
-            var gx0 = world.x % step; if (gx0 > 0) gx0 -= step
-            var gy0 = world.y % step; if (gy0 > 0) gy0 -= step
-            ctx.fillStyle = root.cGrassDark
-            ctx.globalAlpha = 0.22
-            for (var gy = gy0; gy <= h; gy += step) {
-                ctx.fillRect(0, gy, w, Math.max(2, step * 0.18))
-            }
-            ctx.fillStyle = root.cGrassLite
-            ctx.globalAlpha = 0.16
-            for (var gx = gx0; gx <= w; gx += step) {
-                ctx.fillRect(gx, 0, Math.max(2, step * 0.12), h)
-            }
-            ctx.globalAlpha = 1
-            var tuft = Math.max(28, step)
-            var tx0 = world.x % tuft; if (tx0 > 0) tx0 -= tuft
-            var ty0 = world.y % tuft; if (ty0 > 0) ty0 -= tuft
-            ctx.fillStyle = "#2a6e34"
-            for (var txx = tx0; txx <= w + tuft; txx += tuft) {
-                for (var tyy = ty0; tyy <= h + tuft; tyy += tuft) {
-                    var hx = Math.floor((txx - world.x) / tuft)
-                    var hy = Math.floor((tyy - world.y) / tuft)
-                    var hv = (hx * 131 + hy * 97 + (hx * hy) * 13) % 11
-                    if (hv > 6) {
-                        ctx.globalAlpha = 0.35
-                        ctx.beginPath()
-                        ctx.arc(txx + 8, tyy + 10, 9, 0, Math.PI * 2)
-                        ctx.fill()
-                    } else if (hv < 2) {
-                        ctx.globalAlpha = 0.55
-                        ctx.beginPath()
-                        ctx.arc(txx + 6, tyy + 8, 3.2, 0, Math.PI * 2)
-                        ctx.fill()
+            if (isImageLoaded(board.sprGrass)) {
+                var gs = 240
+                var gx0 = world.x % gs; if (gx0 > 0) gx0 -= gs
+                var gy0 = world.y % gs; if (gy0 > 0) gy0 -= gs
+                for (var gy = gy0; gy <= h; gy += gs) {
+                    for (var gx = gx0; gx <= w; gx += gs) {
+                        ctx.drawImage(board.sprGrass, gx, gy, gs, gs)
                     }
                 }
+            } else {
+                ctx.fillStyle = root.cGrass
+                ctx.fillRect(0, 0, w, h)
             }
-            ctx.globalAlpha = 1
-            ctx.strokeStyle = "#1f5a28"
-            ctx.lineWidth = 3
+            ctx.strokeStyle = "#163a1c"
+            ctx.lineWidth = 4
             ctx.strokeRect(world.x, world.y, world.s, world.s)
 
-            var tr = f.trail || []
-            if (tr.length >= 4) {
-                ctx.lineCap = "round"
-                ctx.lineJoin = "round"
-                ctx.strokeStyle = root.cTrailDirt
-                ctx.lineWidth = 14
-                ctx.globalAlpha = 0.55
-                ctx.beginPath()
-                ctx.moveTo(tr[0], tr[1])
-                for (var i = 2; i < tr.length; i += 2) ctx.lineTo(tr[i], tr[i + 1])
-                ctx.stroke()
-                ctx.strokeStyle = root.cTrail
-                ctx.lineWidth = 6
-                ctx.globalAlpha = 0.95
-                ctx.beginPath()
-                ctx.moveTo(tr[0], tr[1])
-                for (var i2 = 2; i2 < tr.length; i2 += 2) ctx.lineTo(tr[i2], tr[i2 + 1])
-                ctx.stroke()
-                ctx.strokeStyle = "#f4f7c8"
-                ctx.lineWidth = 2
-                ctx.globalAlpha = 0.8
-                ctx.beginPath()
-                ctx.moveTo(tr[0], tr[1])
-                for (var i3 = 2; i3 < tr.length; i3 += 2) ctx.lineTo(tr[i3], tr[i3 + 1])
-                ctx.stroke()
-                ctx.globalAlpha = 1
-            }
-
+            var tick = f.t || 0
             var burst = f.burst
             if (burst && burst.on) {
-                ctx.strokeStyle = root.cAccent
-                ctx.globalAlpha = 0.35
-                ctx.lineWidth = 2
-                ctx.beginPath(); ctx.arc(burst.x, burst.y, burst.r, 0, Math.PI * 2); ctx.stroke()
+                var maxL = burst.max > 0 ? burst.max : 26
+                var u = 1 - (burst.life / maxL)
+                if (u < 0) u = 0
+                if (u > 1) u = 1
+                var R = Math.max(40, (burst.r || 80) * (0.22 + 0.9 * u))
+                var fade = 1 - u
+                var flash = Math.max(0, 1 - u * 1.8)
+                ctx.fillStyle = "rgba(255,196,64," + (0.26 * flash).toFixed(3) + ")"
+                ctx.fillRect(0, 0, w, h)
+                ctx.fillStyle = "rgba(255,186,40," + (0.32 * fade).toFixed(3) + ")"
+                ctx.beginPath(); ctx.arc(burst.x, burst.y, R, 0, Math.PI * 2); ctx.fill()
+                ctx.fillStyle = "rgba(255,248,210," + (0.5 * fade).toFixed(3) + ")"
+                ctx.beginPath(); ctx.arc(burst.x, burst.y, R * 0.32, 0, Math.PI * 2); ctx.fill()
+                ctx.lineCap = "round"
+                for (var ri = 0; ri < 5; ri++) {
+                    ctx.strokeStyle = ri % 2 ? "#fff4c0" : "#f0b430"
+                    ctx.globalAlpha = 0.9 * fade
+                    ctx.lineWidth = 10 - ri * 1.4
+                    ctx.beginPath()
+                    ctx.arc(burst.x, burst.y, R * (0.4 + ri * 0.16), 0, Math.PI * 2)
+                    ctx.stroke()
+                }
+                ctx.strokeStyle = "#ffe27a"
+                ctx.lineWidth = 4
+                ctx.globalAlpha = 0.65 * fade
+                for (var sp = 0; sp < 14; sp++) {
+                    var ang = sp * Math.PI / 7 + u * 0.6
+                    var c = Math.cos(ang), s = Math.sin(ang)
+                    ctx.beginPath()
+                    ctx.moveTo(burst.x + c * R * 0.15, burst.y + s * R * 0.15)
+                    ctx.lineTo(burst.x + c * R * 1.05, burst.y + s * R * 1.05)
+                    ctx.stroke()
+                }
                 ctx.globalAlpha = 1
             }
 
@@ -320,24 +304,41 @@ Item {
                 var lid = L[4] || 0
                 var laserDrop = isWep && (lid === 5 || lid === 6)
                 var shieldDrop = !isWep
-                ctx.globalAlpha = 0.22
-                ctx.fillStyle = laserDrop ? "#5cf0ff" : (isWep ? "#d4b24a" : "#7ee8d4")
-                ctx.beginPath(); ctx.arc(lx, ly, lr + 5, 0, Math.PI * 2); ctx.fill()
-                ctx.globalAlpha = 1
-                ctx.fillStyle = laserDrop ? "#148a9a" : (isWep ? "#c9a227" : "#1f6f62")
-                ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.fill()
-                ctx.strokeStyle = laserDrop ? "#a8f6ff" : (isWep ? "#f3e0a8" : "#7ee8d4")
-                ctx.lineWidth = 1.5
+                var beat = 0.72 + 0.28 * Math.sin(tick * 0.28 + li)
+                if (shieldDrop) {
+                    ctx.globalAlpha = 0.4 * beat
+                    ctx.fillStyle = "#ffe27a"
+                    ctx.beginPath(); ctx.arc(lx, ly, lr * 2.8, 0, Math.PI * 2); ctx.fill()
+                    ctx.globalAlpha = 0.22
+                    ctx.fillStyle = "#fff6c8"
+                    ctx.beginPath(); ctx.arc(lx, ly, lr * 1.6, 0, Math.PI * 2); ctx.fill()
+                    ctx.globalAlpha = 1
+                    ctx.strokeStyle = "#fff0a8"
+                    ctx.lineWidth = 4
+                    ctx.beginPath(); ctx.arc(lx, ly, lr * 1.25 * beat, 0, Math.PI * 2); ctx.stroke()
+                    ctx.strokeStyle = "#f0c040"
+                    ctx.lineWidth = 2
+                    ctx.beginPath(); ctx.arc(lx, ly, lr * 1.55 * beat, 0, Math.PI * 2); ctx.stroke()
+                } else {
+                    ctx.globalAlpha = 0.28 * beat
+                    ctx.fillStyle = laserDrop ? "#5cf0ff" : "#d4b24a"
+                    ctx.beginPath(); ctx.arc(lx, ly, lr + 10, 0, Math.PI * 2); ctx.fill()
+                    ctx.globalAlpha = 1
+                }
+                ctx.fillStyle = laserDrop ? "#148a9a" : (isWep ? "#c9a227" : "#7a5a10")
+                ctx.beginPath(); ctx.arc(lx, ly, lr * 1.15, 0, Math.PI * 2); ctx.fill()
+                ctx.strokeStyle = laserDrop ? "#a8f6ff" : (isWep ? "#f3e0a8" : "#ffe27a")
+                ctx.lineWidth = 2.5
                 ctx.stroke()
                 ctx.strokeStyle = "#f4f7f6"
-                ctx.lineWidth = 2
+                ctx.lineWidth = 2.5
                 ctx.beginPath()
                 if (shieldDrop) {
-                    ctx.arc(lx, ly, lr * 0.45, 0, Math.PI * 2)
-                    ctx.moveTo(lx, ly - lr * 0.7)
-                    ctx.lineTo(lx, ly + lr * 0.7)
-                    ctx.moveTo(lx - lr * 0.7, ly)
-                    ctx.lineTo(lx + lr * 0.7, ly)
+                    ctx.arc(lx, ly, lr * 0.5, 0, Math.PI * 2)
+                    ctx.moveTo(lx, ly - lr * 0.85)
+                    ctx.lineTo(lx, ly + lr * 0.85)
+                    ctx.moveTo(lx - lr * 0.85, ly)
+                    ctx.lineTo(lx + lr * 0.85, ly)
                 } else if (lid === 3 || lid === 4 || lid === 6) {
                     ctx.moveTo(lx - lr * 0.5, ly - lr * 0.2)
                     ctx.lineTo(lx + lr * 0.45, ly - lr * 0.2)
@@ -352,138 +353,60 @@ Item {
                 ctx.stroke()
             }
 
-            function drawHuman(x, y, r, dir, moving, tick, cop, kind, aim, gun) {
+            function drawSprite(url, x, y, r, dir, moving, tick, cop, kind, aim, gun) {
                 var d = dir || 0
                 if (d < 0 || d > 8) d = 0
                 var a = (aim === undefined || aim === null) ? d : aim
                 if (a < 0 || a > 8) a = d
                 var fx = root.dirX[a] || 0, fy = root.dirY[a] || 0
-                var swing = moving ? Math.sin(tick * 0.42) : 0
-                var leg = r * 0.48 * swing
-                var hx = x, hy = y - r * 0.78
-                var hr = Math.max(4.5, r * 0.46)
-                ctx.lineCap = "round"
-                ctx.lineJoin = "round"
-                ctx.fillStyle = "rgba(20,40,18,0.28)"
-                ctx.beginPath(); ctx.arc(x, y + r * 1.05, r * 0.55, 0, Math.PI * 2); ctx.fill()
-                ctx.strokeStyle = cop ? "#0b1220" : "#14110e"
-                ctx.lineWidth = Math.max(2.4, r * 0.3)
+                var faceLeft = fx < 0 || (fx === 0 && (root.dirX[d] || 0) < 0)
+                var bob = moving ? Math.sin(tick * 0.42) * Math.max(1.6, r * 0.1) : 0
+                var sh = cop ? Math.max(100, r * 5.2) : Math.max(156, r * 6.8)
+                var sw = sh * 0.9
+                ctx.save()
+                ctx.translate(x, y + bob)
+                ctx.fillStyle = "rgba(8,16,6,0.42)"
                 ctx.beginPath()
-                ctx.moveTo(x - r * 0.1, y + r * 0.2)
-                ctx.lineTo(x - r * 0.32 + (moving ? -leg : 0), y + r * 1.18)
-                ctx.moveTo(x + r * 0.1, y + r * 0.2)
-                ctx.lineTo(x + r * 0.32 + (moving ? leg : 0), y + r * 1.18)
-                ctx.stroke()
-                ctx.fillStyle = cop ? "#0c1424" : "#1a1614"
-                ctx.beginPath()
-                ctx.moveTo(x - r * 0.38, y + r * 0.95)
-                ctx.lineTo(x - r * 0.22, y + r * 0.4)
-                ctx.lineTo(x + r * 0.22, y + r * 0.4)
-                ctx.lineTo(x + r * 0.38, y + r * 0.95)
-                ctx.closePath(); ctx.fill()
-                var vest = cop ? (kind === 2 ? "#101828" : "#1a2748") : "#1c1c1e"
-                ctx.fillStyle = vest
-                ctx.beginPath()
-                ctx.moveTo(x - r * 0.5, y - r * 0.18)
-                ctx.lineTo(x + r * 0.5, y - r * 0.18)
-                ctx.lineTo(x + r * 0.4, y + r * 0.58)
-                ctx.lineTo(x - r * 0.4, y + r * 0.58)
-                ctx.closePath(); ctx.fill()
-                if (cop) {
-                    ctx.fillStyle = "#2f6ad4"
-                    ctx.fillRect(x - r * 0.5, y - r * 0.02, r, r * 0.18)
-                    ctx.fillStyle = "#cfd6e4"
-                    ctx.beginPath(); ctx.arc(x, y + r * 0.18, r * 0.11, 0, Math.PI * 2); ctx.fill()
-                    ctx.strokeStyle = "#8a93a4"
-                    ctx.lineWidth = 1
-                    ctx.stroke()
-                } else {
-                    ctx.fillStyle = root.cGold
+                ctx.arc(0, sh * 0.36, sw * 0.24, 0, Math.PI * 2)
+                ctx.fill()
+                if (!cop) {
+                    ctx.fillStyle = "rgba(255,186,48,0.32)"
                     ctx.beginPath()
-                    ctx.moveTo(x - r * 0.52, y - r * 0.2)
-                    ctx.lineTo(x - r * 0.08, y - r * 0.2)
-                    ctx.lineTo(x - r * 0.14, y + r * 0.12)
-                    ctx.lineTo(x - r * 0.48, y + r * 0.08)
-                    ctx.closePath(); ctx.fill()
-                    ctx.fillStyle = "#8a5a18"
-                    ctx.fillRect(x - r * 0.48, y - r * 0.04, r * 0.34, r * 0.08)
+                    ctx.arc(0, -sh * 0.12, sw * 0.48, 0, Math.PI * 2)
+                    ctx.fill()
                 }
-                ctx.lineWidth = Math.max(2.6, r * 0.26)
-                ctx.strokeStyle = cop ? "#152038" : "#2a241c"
-                ctx.beginPath()
-                ctx.moveTo(x - r * 0.12, y - r * 0.02)
-                ctx.lineTo(x - r * 0.62 + (moving ? leg * 0.25 : 0), y + r * 0.38)
-                ctx.stroke()
-                ctx.strokeStyle = cop ? "#0e1628" : root.cGold
-                ctx.beginPath()
-                ctx.moveTo(x + r * 0.12, y - r * 0.02)
-                ctx.lineTo(x + r * 0.62 + (moving ? -leg * 0.25 : 0), y + r * 0.38)
-                ctx.stroke()
+                if (faceLeft) ctx.scale(-1, 1)
+                if (isImageLoaded(url)) {
+                    ctx.drawImage(url, -sw / 2, -sh * 0.66, sw, sh)
+                }
+                ctx.restore()
                 if (gun >= 0) {
                     var dual = gun === 3 || gun === 4 || gun === 6
                     var laserGun = gun === 5 || gun === 6
                     var barrels = dual ? [-0.22, 0.22] : [0]
+                    ctx.lineCap = "round"
                     for (var bi = 0; bi < barrels.length; bi++) {
                         var side = barrels[bi]
                         var px = -fy * r * side, py = fx * r * side
-                        var gx0 = x + fx * r * 0.4 + px, gy0 = y - r * 0.02 + fy * r * 0.12 + py
-                        var gx1 = x + fx * r * 1.55 + px, gy1 = y - r * 0.02 + fy * r * 1.12 + py
-                        ctx.strokeStyle = laserGun ? "#0a4a52" : "#2a2c30"
-                        ctx.lineWidth = Math.max(3, r * 0.28)
+                        var gx0 = x + fx * r * 0.55 + px, gy0 = y - r * 0.08 + fy * r * 0.18 + py + bob
+                        var gx1 = x + fx * r * 1.85 + px, gy1 = y - r * 0.08 + fy * r * 1.35 + py + bob
+                        ctx.strokeStyle = laserGun ? "#0a4a52" : "#1a1c20"
+                        ctx.lineWidth = Math.max(4, r * 0.32)
                         ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx1, gy1); ctx.stroke()
-                        ctx.strokeStyle = laserGun ? "#5cf0ff" : "#c9ccd1"
-                        ctx.lineWidth = Math.max(1.6, r * 0.14)
+                        ctx.strokeStyle = laserGun ? "#5cf0ff" : "#d0d3d8"
+                        ctx.lineWidth = Math.max(2, r * 0.16)
                         ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx1, gy1); ctx.stroke()
-                        ctx.fillStyle = laserGun ? "#8ff6ff" : "#8a9098"
-                        ctx.beginPath(); ctx.arc(gx1, gy1, Math.max(1.6, r * 0.12), 0, Math.PI * 2); ctx.fill()
+                        ctx.fillStyle = laserGun ? "#8ff6ff" : "#9aa0a8"
+                        ctx.beginPath(); ctx.arc(gx1, gy1, Math.max(2, r * 0.14), 0, Math.PI * 2); ctx.fill()
                     }
-                }
-                ctx.fillStyle = root.cSkin
-                ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill()
-                ctx.fillStyle = cop ? "#12161e" : "#1a1512"
-                ctx.beginPath()
-                ctx.moveTo(hx - hr * 0.95, hy - hr * 0.1)
-                ctx.quadraticCurveTo(hx, hy - hr * 1.55, hx + hr * 0.95, hy - hr * 0.1)
-                ctx.lineTo(hx + hr * 0.7, hy - hr * 0.35)
-                ctx.lineTo(hx + hr * 0.15, hy - hr * 0.95)
-                ctx.lineTo(hx - hr * 0.2, hy - hr * 0.55)
-                ctx.lineTo(hx - hr * 0.75, hy - hr * 0.35)
-                ctx.closePath(); ctx.fill()
-                ctx.fillStyle = "#07080a"
-                ctx.fillRect(hx - hr * 0.82, hy - hr * 0.12, hr * 1.64, hr * 0.34)
-                if (!cop) {
-                    ctx.strokeStyle = root.cGold
-                    ctx.lineWidth = 1.2
-                    ctx.beginPath()
-                    ctx.moveTo(hx - hr * 0.82, hy - hr * 0.12)
-                    ctx.lineTo(hx + hr * 0.82, hy - hr * 0.12)
-                    ctx.stroke()
-                }
-                ctx.fillStyle = cop ? "#1a2748" : "#2a2018"
-                ctx.beginPath()
-                ctx.moveTo(hx - hr * 0.12, hy + hr * 0.45)
-                ctx.lineTo(hx + hr * 0.12, hy + hr * 0.45)
-                ctx.lineTo(hx, hy + hr * 0.82)
-                ctx.closePath(); ctx.fill()
-                if (cop) {
-                    ctx.fillStyle = "#0a1020"
-                    ctx.beginPath()
-                    ctx.moveTo(hx - hr * 1.05, hy - hr * 0.35)
-                    ctx.lineTo(hx + hr * 1.05, hy - hr * 0.35)
-                    ctx.lineTo(hx + hr * 0.85, hy - hr * 0.72)
-                    ctx.lineTo(hx - hr * 0.85, hy - hr * 0.72)
-                    ctx.closePath(); ctx.fill()
-                    ctx.fillStyle = "#2f6ad4"
-                    ctx.fillRect(hx - hr * 0.28, hy - hr * 0.58, hr * 0.56, hr * 0.16)
                 }
             }
 
-            var tick = f.t || 0
             var ens = f.enemies || []
             for (var j = 0; j < ens.length; j++) {
                 var e = ens[j]
                 ctx.globalAlpha = e[6] ? 0.7 : 1
-                drawHuman(e[0], e[1], e[2], e[7] || 0, true, tick + j * 3, true, e[3], e[7] || 0, -1)
+                drawSprite(board.sprCop, e[0], e[1], e[2], e[7] || 0, true, tick + j * 3, true, e[3], e[7] || 0, -1)
                 ctx.globalAlpha = 1
                 if (e[5] > 0) {
                     ctx.fillStyle = "#1a1010"
@@ -500,47 +423,65 @@ Item {
                 var pd = g[4] || 3
                 if (pd < 0 || pd > 8) pd = 3
                 if (laserShot) {
-                    var lx1 = g[0] - (root.dirX[pd] || 0) * 10
-                    var ly1 = g[1] - (root.dirY[pd] || 0) * 10
-                    var lx2 = g[0] + (root.dirX[pd] || 0) * 14
-                    var ly2 = g[1] + (root.dirY[pd] || 0) * 14
-                    ctx.strokeStyle = "#5cf0ff"
-                    ctx.lineWidth = 3
-                    ctx.globalAlpha = 0.95
+                    var lx1 = g[0] - (root.dirX[pd] || 0) * 16
+                    var ly1 = g[1] - (root.dirY[pd] || 0) * 16
+                    var lx2 = g[0] + (root.dirX[pd] || 0) * 22
+                    var ly2 = g[1] + (root.dirY[pd] || 0) * 22
+                    ctx.strokeStyle = "#148a9a"
+                    ctx.lineWidth = 8
+                    ctx.globalAlpha = 0.45
                     ctx.beginPath(); ctx.moveTo(lx1, ly1); ctx.lineTo(lx2, ly2); ctx.stroke()
-                    ctx.strokeStyle = "#e8ffff"
-                    ctx.lineWidth = 1.2
-                    ctx.stroke()
+                    ctx.strokeStyle = "#5cf0ff"
+                    ctx.lineWidth = 4
                     ctx.globalAlpha = 1
+                    ctx.stroke()
+                    ctx.strokeStyle = "#e8ffff"
+                    ctx.lineWidth = 1.6
+                    ctx.stroke()
                 } else {
+                    ctx.fillStyle = "rgba(255,210,80,0.35)"
+                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(5, g[2] * 1.4), 0, Math.PI * 2); ctx.fill()
                     ctx.fillStyle = root.cPing
-                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(2, g[2] * 0.7), 0, Math.PI * 2); ctx.fill()
+                    ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(3, g[2] * 0.9), 0, Math.PI * 2); ctx.fill()
                 }
             }
 
             var me = f.me
             if (me) {
                 var mx = me.x, my = me.y, mr = me.r
+                if (me.maxHp > 1) {
+                    var dome = mr * 2.9 + 6 * Math.sin(tick * 0.22)
+                    ctx.fillStyle = "rgba(255,210,80,0.16)"
+                    ctx.beginPath(); ctx.arc(mx, my, dome, 0, Math.PI * 2); ctx.fill()
+                    ctx.strokeStyle = "#ffe27a"
+                    ctx.lineWidth = 6
+                    ctx.globalAlpha = 0.8
+                    ctx.beginPath(); ctx.arc(mx, my, dome, 0, Math.PI * 2); ctx.stroke()
+                    ctx.strokeStyle = "#fff8d0"
+                    ctx.lineWidth = 2.5
+                    ctx.beginPath(); ctx.arc(mx, my, dome * 0.78, 0, Math.PI * 2); ctx.stroke()
+                    ctx.globalAlpha = 1
+                }
                 if (me.iframes) {
                     ctx.strokeStyle = "#ffffff"
-                    ctx.globalAlpha = 0.5
-                    ctx.lineWidth = 3
-                    ctx.beginPath(); ctx.arc(mx, my, mr + 8, 0, Math.PI * 2); ctx.stroke()
+                    ctx.globalAlpha = 0.75
+                    ctx.lineWidth = 5
+                    ctx.beginPath(); ctx.arc(mx, my, mr + 28, 0, Math.PI * 2); ctx.stroke()
                     ctx.globalAlpha = 1
                 }
                 if (me.dash) {
                     ctx.strokeStyle = root.cPing
-                    ctx.globalAlpha = 0.7
-                    ctx.lineWidth = 2
-                    ctx.beginPath(); ctx.arc(mx, my, mr + 12, 0, Math.PI * 2); ctx.stroke()
+                    ctx.globalAlpha = 0.85
+                    ctx.lineWidth = 4
+                    ctx.beginPath(); ctx.arc(mx, my, mr + 36, 0, Math.PI * 2); ctx.stroke()
                     ctx.globalAlpha = 1
                 }
-                drawHuman(mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0, me.aim || me.dir || 0, me.wep === undefined ? 0 : me.wep)
+                drawSprite(board.sprPlayer, mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0, me.aim || me.dir || 0, me.wep === undefined ? 0 : me.wep)
                 if (me.trace > 0) {
                     ctx.strokeStyle = root.cTrace
                     ctx.globalAlpha = Math.min(0.8, me.trace / 80)
-                    ctx.lineWidth = 2
-                    ctx.beginPath(); ctx.arc(mx, my, mr + 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * me.trace / 80)
+                    ctx.lineWidth = 3
+                    ctx.beginPath(); ctx.arc(mx, my, mr + 40, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * me.trace / 80)
                     ctx.stroke()
                     ctx.globalAlpha = 1
                 }
@@ -637,6 +578,15 @@ Item {
                 id: card
                 anchors { fill: parent; margins: 24 }
                 spacing: 14
+                Image {
+                    visible: root.screen === "start" || root.screen === "starting"
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: 168
+                    Layout.preferredHeight: 168
+                    source: "sprites/player.png"
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
                 Text { Layout.fillWidth: true; color: root.cText; font.pixelSize: 26; font.bold: true; wrapMode: Text.Wrap
                     text: root.screen === "scored" ? ("Score " + (root.fr ? root.fr.score : ""))
                         : root.screen === "won" ? "You got away."
@@ -646,10 +596,10 @@ Item {
                 Text {
                     Layout.fillWidth: true; color: root.cSub; font.pixelSize: 14; wrapMode: Text.Wrap; textFormat: Text.StyledText
                     visible: root.screen === "start" || root.screen === "starting"
-                    text: "A small runner in <font color='" + root.cAccent + "'>black sunglasses</font> on park grass. "
-                        + "<b>WASD</b> or arrows move — you leave a line in the grass. <b>Space</b> or Shift dashes.<br><br>"
+                    text: "A sunglass tactical on park grass. "
+                        + "<b>WASD</b> or arrows move. <b>Space</b> or Shift dashes.<br><br>"
                         + "You start with a pistol. Walk over <b>shotgun, machine gun, dual guns, dual shotguns, laser, dual lasers</b>. "
-                        + "A <b>shield</b> drop bursts around you. Police arrive in groups.<br><br>"
+                        + "A <b>shield</b> drop explodes around you. Police arrive in groups.<br><br>"
                         + "Score grows when you <b>hit</b> someone and when you <b>kill</b> them. Packets are XP: level up, pick <b>1 of 3</b>."
                 }
                 Text {

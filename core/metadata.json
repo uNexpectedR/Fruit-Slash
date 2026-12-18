@@ -6,7 +6,7 @@
   "type": "core",
   "interface": "universal",
   "category": "games",
-  "description": "Peer Swarm on gamekit (the Logos game SDK): sunglass runner on park grass, a trail behind you, black-and-blue cops in groups, a pistol from the start, shotgun / machine gun / dual guns / dual shotguns / laser / dual lasers and a shield burst drop, score from hits and kills, the game loop and record, the check of a finished game, an RLN membership claim for a win (produce_auth / verify_auth), and the leaderboard (scores checked by replay, over Logos Delivery)",
+  "description": "Peer Swarm on gamekit (the Logos game SDK): sunglass tactical on park grass, black-and-blue cops in groups, a pistol from the start, shotgun / machine gun / dual guns / dual shotguns / laser / dual lasers and a shield burst drop, score from hits and kills, the game loop and record, the check of a finished game, an RLN membership claim for a win (produce_auth / verify_auth), and the leaderboard (scores checked by replay, over Logos Delivery)",
   "main": "peer_swarm_core_plugin",
   "dependencies": [
     {
