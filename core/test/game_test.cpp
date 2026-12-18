@@ -144,7 +144,9 @@ static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
     CHECK(spec().id == "peer-swarm", "spec id");
-    CHECK(spec().rulesVersion == 4, "rules %d", spec().rulesVersion);
+    CHECK(spec().rulesVersion == 5, "rules %d", spec().rulesVersion);
+    CHECK(kWepDmg[kWepPistol] != kWepDmg[kWepLaser], "weapon damage should differ");
+    CHECK(kWepXp[kWepPistol] != kWepXp[kWepDualLaser], "weapon xp should differ");
 }
 
 int main() {

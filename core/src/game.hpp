@@ -15,7 +15,7 @@
 
 namespace peer_swarm {
 
-constexpr int kRulesVersion = 4;
+constexpr int kRulesVersion = 5;
 
 // dir 0..8, dash bit, pick 0..3 (0 = none).
 constexpr int kDashBit = 9;

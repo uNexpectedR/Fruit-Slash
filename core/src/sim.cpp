@@ -9,7 +9,7 @@ namespace {
 const int COS[9] = {0, 0, 724, 1024, 724, 0, -724, -1024, -724};
 const int SIN[9] = {0, -1024, -724, 0, 724, 1024, 724, 0, -724};
 
-const int64_t kKindR[3] = {18 * kU, 20 * kU, 22 * kU};
+const int64_t kKindR[3] = {13 * kU, 14 * kU, 15 * kU};
 const int64_t kKindHp[3] = {3, 7, 10};
 const int64_t kKindSp[3] = {96, 54, 72};
 
@@ -337,7 +337,9 @@ void Sim::fire() {
     const int aim = dir8(tgt.x - me.x, tgt.y - me.y);
     if (aim == kDirStill) return;
     me.aim = aim;
-    int64_t dmg = 2 + up[kUpWaku];
+    int wi = me.wep;
+    if (wi < 0 || wi >= kWeapons) wi = 0;
+    int64_t dmg = kWepDmg[wi] + up[kUpWaku];
     int64_t pierce = up[kUpOnion];
     int style = kPingBullet;
     int64_t speed = kPingSpeed;
@@ -347,10 +349,7 @@ void Sim::fire() {
         style = kPingLaser;
         speed = kLaserSpeed;
         life = kLaserLife;
-        dmg = 3 + up[kUpWaku];
         if (pierce < 2) pierce = 2;
-    } else if (me.wep == kWepMachine) {
-        dmg = 1 + up[kUpWaku];
     }
     const bool shotgun = me.wep == kWepShotgun || me.wep == kWepDualShot || up[kUpOnion] >= 2;
     const bool dual = me.wep == kWepDualGun || me.wep == kWepDualShot || me.wep == kWepDualLaser;
@@ -421,7 +420,9 @@ void Sim::collect() {
         if (dist2(p.x, p.y, me.x, me.y) <= grab) {
             p.alive = false;
             packetsGot++;
-            xp++;
+            int wi = me.wep;
+            if (wi < 0 || wi >= kWeapons) wi = 0;
+            xp += kWepXp[wi];
         }
     }
 }

@@ -217,10 +217,21 @@ Item {
         renderStrategy: Canvas.Cooperative
         readonly property string sprPlayer: Qt.resolvedUrl("sprites/player.png").toString()
         readonly property string sprCop: Qt.resolvedUrl("sprites/cop.png").toString()
+        readonly property string sprPlayerWalk: Qt.resolvedUrl("sprites/player-walk.png").toString()
+        readonly property string sprCopWalk: Qt.resolvedUrl("sprites/cop-walk.png").toString()
+        readonly property string sprGuns: Qt.resolvedUrl("sprites/guns.png").toString()
         readonly property string sprGrass: Qt.resolvedUrl("sprites/grass.png").toString()
+        readonly property int walkFw: 200
+        readonly property int walkFh: 320
+        readonly property int walkN: 4
+        readonly property int gunFw: 168
+        readonly property int gunFh: 96
         function bootArt() {
             loadImage(sprPlayer)
             loadImage(sprCop)
+            loadImage(sprPlayerWalk)
+            loadImage(sprCopWalk)
+            loadImage(sprGuns)
             loadImage(sprGrass)
         }
         Component.onCompleted: bootArt()
@@ -325,80 +336,74 @@ Item {
                     ctx.beginPath(); ctx.arc(lx, ly, lr + 10, 0, Math.PI * 2); ctx.fill()
                     ctx.globalAlpha = 1
                 }
-                ctx.fillStyle = laserDrop ? "#148a9a" : (isWep ? "#c9a227" : "#7a5a10")
-                ctx.beginPath(); ctx.arc(lx, ly, lr * 1.15, 0, Math.PI * 2); ctx.fill()
-                ctx.strokeStyle = laserDrop ? "#a8f6ff" : (isWep ? "#f3e0a8" : "#ffe27a")
-                ctx.lineWidth = 2.5
-                ctx.stroke()
-                ctx.strokeStyle = "#f4f7f6"
-                ctx.lineWidth = 2.5
-                ctx.beginPath()
-                if (shieldDrop) {
-                    ctx.arc(lx, ly, lr * 0.5, 0, Math.PI * 2)
-                    ctx.moveTo(lx, ly - lr * 0.85)
-                    ctx.lineTo(lx, ly + lr * 0.85)
-                    ctx.moveTo(lx - lr * 0.85, ly)
-                    ctx.lineTo(lx + lr * 0.85, ly)
-                } else if (lid === 3 || lid === 4 || lid === 6) {
-                    ctx.moveTo(lx - lr * 0.5, ly - lr * 0.2)
-                    ctx.lineTo(lx + lr * 0.45, ly - lr * 0.2)
-                    ctx.moveTo(lx - lr * 0.5, ly + lr * 0.22)
-                    ctx.lineTo(lx + lr * 0.45, ly + lr * 0.22)
+                if (isWep && isImageLoaded(board.sprGuns) && lid >= 0 && lid < 7) {
+                    var iw = lr * 2.6, ih = iw * (board.gunFh / board.gunFw)
+                    ctx.drawImage(board.sprGuns, lid * board.gunFw, 0, board.gunFw, board.gunFh,
+                                  lx - iw / 2, ly - ih / 2, iw, ih)
                 } else {
-                    ctx.moveTo(lx - lr * 0.45, ly)
-                    ctx.lineTo(lx + lr * 0.5, ly)
-                    ctx.moveTo(lx - lr * 0.2, ly)
-                    ctx.lineTo(lx - lr * 0.2, ly + lr * 0.35)
+                    ctx.fillStyle = laserDrop ? "#148a9a" : (isWep ? "#c9a227" : "#7a5a10")
+                    ctx.beginPath(); ctx.arc(lx, ly, lr * 1.15, 0, Math.PI * 2); ctx.fill()
+                    ctx.strokeStyle = laserDrop ? "#a8f6ff" : (isWep ? "#f3e0a8" : "#ffe27a")
+                    ctx.lineWidth = 2.5
+                    ctx.stroke()
+                    ctx.strokeStyle = "#f4f7f6"
+                    ctx.lineWidth = 2.5
+                    ctx.beginPath()
+                    if (shieldDrop) {
+                        ctx.arc(lx, ly, lr * 0.5, 0, Math.PI * 2)
+                        ctx.moveTo(lx, ly - lr * 0.85)
+                        ctx.lineTo(lx, ly + lr * 0.85)
+                        ctx.moveTo(lx - lr * 0.85, ly)
+                        ctx.lineTo(lx + lr * 0.85, ly)
+                    }
+                    ctx.stroke()
                 }
-                ctx.stroke()
             }
 
-            function drawSprite(url, x, y, r, dir, moving, tick, cop, kind, aim, gun) {
+            function bodySize(r, cop) {
+                var sh = cop ? Math.max(64, r * 4.1) : Math.max(74, r * 4.6)
+                return { sh: sh, sw: sh * (board.walkFw / board.walkFh) }
+            }
+            function drawSprite(x, y, r, dir, moving, tick, cop, kind, aim, gun) {
                 var d = dir || 0
                 if (d < 0 || d > 8) d = 0
                 var a = (aim === undefined || aim === null) ? d : aim
                 if (a < 0 || a > 8) a = d
                 var fx = root.dirX[a] || 0, fy = root.dirY[a] || 0
                 var faceLeft = fx < 0 || (fx === 0 && (root.dirX[d] || 0) < 0)
-                var bob = moving ? Math.sin(tick * 0.42) * Math.max(1.6, r * 0.1) : 0
-                var sh = cop ? Math.max(100, r * 5.2) : Math.max(156, r * 6.8)
-                var sw = sh * 0.9
+                var sz = bodySize(r, cop)
+                var sh = sz.sh, sw = sz.sw
+                var idle = cop ? board.sprCop : board.sprPlayer
+                var walk = cop ? board.sprCopWalk : board.sprPlayerWalk
+                var fr = moving ? (Math.floor(tick / 5) % board.walkN) : 0
+                var destY = -sh + r * 0.92
                 ctx.save()
-                ctx.translate(x, y + bob)
-                ctx.fillStyle = "rgba(8,16,6,0.42)"
+                ctx.translate(x, y)
+                ctx.fillStyle = "rgba(8,16,6,0.4)"
                 ctx.beginPath()
-                ctx.arc(0, sh * 0.36, sw * 0.24, 0, Math.PI * 2)
+                ctx.arc(0, r * 0.88, sw * 0.22, 0, Math.PI * 2)
                 ctx.fill()
-                if (!cop) {
-                    ctx.fillStyle = "rgba(255,186,48,0.32)"
-                    ctx.beginPath()
-                    ctx.arc(0, -sh * 0.12, sw * 0.48, 0, Math.PI * 2)
-                    ctx.fill()
-                }
                 if (faceLeft) ctx.scale(-1, 1)
-                if (isImageLoaded(url)) {
-                    ctx.drawImage(url, -sw / 2, -sh * 0.66, sw, sh)
+                if (moving && isImageLoaded(walk)) {
+                    ctx.drawImage(walk, fr * board.walkFw, 0, board.walkFw, board.walkFh, -sw / 2, destY, sw, sh)
+                } else if (isImageLoaded(idle)) {
+                    ctx.drawImage(idle, -sw / 2, destY, sw, sh)
                 }
                 ctx.restore()
-                if (gun >= 0) {
-                    var dual = gun === 3 || gun === 4 || gun === 6
-                    var laserGun = gun === 5 || gun === 6
-                    var barrels = dual ? [-0.22, 0.22] : [0]
-                    ctx.lineCap = "round"
-                    for (var bi = 0; bi < barrels.length; bi++) {
-                        var side = barrels[bi]
-                        var px = -fy * r * side, py = fx * r * side
-                        var gx0 = x + fx * r * 0.55 + px, gy0 = y - r * 0.08 + fy * r * 0.18 + py + bob
-                        var gx1 = x + fx * r * 1.85 + px, gy1 = y - r * 0.08 + fy * r * 1.35 + py + bob
-                        ctx.strokeStyle = laserGun ? "#0a4a52" : "#1a1c20"
-                        ctx.lineWidth = Math.max(4, r * 0.32)
-                        ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx1, gy1); ctx.stroke()
-                        ctx.strokeStyle = laserGun ? "#5cf0ff" : "#d0d3d8"
-                        ctx.lineWidth = Math.max(2, r * 0.16)
-                        ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx1, gy1); ctx.stroke()
-                        ctx.fillStyle = laserGun ? "#8ff6ff" : "#9aa0a8"
-                        ctx.beginPath(); ctx.arc(gx1, gy1, Math.max(2, r * 0.14), 0, Math.PI * 2); ctx.fill()
-                    }
+                if (gun >= 0 && isImageLoaded(board.sprGuns)) {
+                    var gi = gun
+                    if (gi > 6) gi = 0
+                    var hx = x + (fx === 0 && fy === 0 ? (faceLeft ? -1 : 1) * r * 0.7 : fx * r * 0.85)
+                    var hy = y - sh * 0.22
+                    var gw = Math.max(26, r * 2.1)
+                    var gh = gw * (board.gunFh / board.gunFw)
+                    var ang = Math.atan2(fy, fx)
+                    if (fx === 0 && fy === 0) ang = faceLeft ? Math.PI : 0
+                    ctx.save()
+                    ctx.translate(hx, hy)
+                    ctx.rotate(ang)
+                    ctx.drawImage(board.sprGuns, gi * board.gunFw, 0, board.gunFw, board.gunFh, 0, -gh / 2, gw, gh)
+                    ctx.restore()
                 }
             }
 
@@ -406,13 +411,16 @@ Item {
             for (var j = 0; j < ens.length; j++) {
                 var e = ens[j]
                 ctx.globalAlpha = e[6] ? 0.7 : 1
-                drawSprite(board.sprCop, e[0], e[1], e[2], e[7] || 0, true, tick + j * 3, true, e[3], e[7] || 0, -1)
+                drawSprite(e[0], e[1], e[2], e[7] || 0, true, tick + j * 3, true, e[3], e[7] || 0, -1)
                 ctx.globalAlpha = 1
                 if (e[5] > 0) {
+                    var eh = bodySize(e[2], true).sh
+                    var ey = e[1] - eh + e[2] * 0.25
+                    var ew = Math.max(18, e[2] * 2)
                     ctx.fillStyle = "#1a1010"
-                    ctx.fillRect(e[0] - e[2], e[1] - e[2] - 8, e[2] * 2, 2)
+                    ctx.fillRect(e[0] - ew / 2, ey, ew, 3)
                     ctx.fillStyle = root.cBad
-                    ctx.fillRect(e[0] - e[2], e[1] - e[2] - 8, e[2] * 2 * Math.max(0, e[4] / e[5]), 2)
+                    ctx.fillRect(e[0] - ew / 2, ey, ew * Math.max(0, e[4] / e[5]), 3)
                 }
             }
 
@@ -476,7 +484,22 @@ Item {
                     ctx.beginPath(); ctx.arc(mx, my, mr + 36, 0, Math.PI * 2); ctx.stroke()
                     ctx.globalAlpha = 1
                 }
-                drawSprite(board.sprPlayer, mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0, me.aim || me.dir || 0, me.wep === undefined ? 0 : me.wep)
+                drawSprite(mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0, me.aim || me.dir || 0, me.wep === undefined ? 0 : me.wep)
+                var psh = bodySize(mr, false).sh
+                var barW = Math.max(32, mr * 2.4)
+                var barH = 5
+                var barY = my - psh + mr * 0.2
+                var hp = Math.max(0, me.hp || 0)
+                var maxHp = Math.max(1, me.maxHp || 1)
+                ctx.fillStyle = "rgba(10,8,8,0.85)"
+                ctx.fillRect(mx - barW / 2 - 1, barY - 1, barW + 2, barH + 2)
+                ctx.fillStyle = "#2a1212"
+                ctx.fillRect(mx - barW / 2, barY, barW, barH)
+                ctx.fillStyle = hp / maxHp > 0.35 ? "#5fbf7f" : root.cBad
+                ctx.fillRect(mx - barW / 2, barY, barW * Math.min(1, hp / maxHp), barH)
+                ctx.strokeStyle = "#f4f7f6"
+                ctx.lineWidth = 1
+                ctx.strokeRect(mx - barW / 2, barY, barW, barH)
                 if (me.trace > 0) {
                     ctx.strokeStyle = root.cTrace
                     ctx.globalAlpha = Math.min(0.8, me.trace / 80)
@@ -581,8 +604,8 @@ Item {
                 Image {
                     visible: root.screen === "start" || root.screen === "starting"
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 168
-                    Layout.preferredHeight: 168
+                    Layout.preferredWidth: 110
+                    Layout.preferredHeight: 176
                     source: "sprites/player.png"
                     fillMode: Image.PreserveAspectFit
                     smooth: true

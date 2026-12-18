@@ -32,6 +32,8 @@ constexpr int kWepDualShot = 4;
 constexpr int kWepLaser = 5;
 constexpr int kWepDualLaser = 6;
 constexpr int kWeapons = 7;
+constexpr int64_t kWepDmg[kWeapons] = {2, 1, 3, 2, 3, 4, 3};
+constexpr int64_t kWepXp[kWeapons] = {1, 1, 2, 2, 2, 2, 3};
 constexpr int kPingBullet = 0;
 constexpr int kPingLaser = 1;
 
@@ -59,7 +61,7 @@ constexpr int kMaxPickups = 12;
 constexpr int kTrail = 96;
 constexpr int64_t kKillScore = 8;
 
-constexpr int64_t kNodeR = 24 * kU;
+constexpr int64_t kNodeR = 16 * kU;
 constexpr int64_t kBaseSpeed = 140;
 constexpr int64_t kDashTicks = 8;
 constexpr int64_t kDashCd = 48;
