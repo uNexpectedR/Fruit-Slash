@@ -1,15 +1,15 @@
 {
-  "name": "fruit_slash",
-  "display_name": "Fruit Slash",
+  "name": "peer_swarm",
+  "display_name": "Peer Swarm",
   "icon": "icon.png",
-  "version": "0.2.1",
+  "version": "0.1.0",
   "author": "uNexpectedR",
   "type": "ui_qml",
   "category": "games",
-  "description": "Slash fruit with a machete. Your whole hand — or the mouse — is the blade. Endless: three lives, miss or bomb costs one. Claim: slice twenty fruits. Built on gamekit, the Logos game SDK.",
+  "description": "Stay a node on the Logos grid. Auto Waku Relay, a Relay Trail while you move, dash through the swarm. Built on gamekit, the Logos game SDK.",
   "view": "qml/Main.qml",
   "dependencies": [
-    "fruit_slash_core"
+    "peer_swarm_core"
   ],
   "nix": {
     "packages": {

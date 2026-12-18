@@ -1,6 +1,5 @@
-# Portable darwin-arm64 .lgx for Fruit Slash. Nix builds the variant on
-# the runner (Apple Silicon); linux-amd64 stays the copy already in
-# catalog/packages. Merge the two with `lgx merge` after this job.
+# Portable darwin-arm64 .lgx for Peer Swarm. Nix builds the variant on
+# the runner (Apple Silicon). Merge with a linux-amd64 build using `lgx merge`.
 #
 # Same Nix + Logos cache setup as logos-co/logos-modules-release-action
 # (https://docs.logos.co/core/reference/lgx-package-format-and-bundling-reference.md).
@@ -43,10 +42,6 @@ jobs:
       - name: Build portable .lgx
         run: |
           set -euo pipefail
-          # --print-out-paths --no-link: macOS BSD find does not descend
-          # into a nix --out-link symlink, so result-*/**/*.lgx looks empty
-          # even when the package built. Same collection as
-          # logos-co/logos-modules-release-action.
           mkdir -p _artifacts
           collect() {
             local attr="$1" dest="$2"
@@ -61,8 +56,8 @@ jobs:
             cp "$lgx" "_artifacts/$dest"
             echo "copied $lgx -> _artifacts/$dest"
           }
-          collect ./core#lgx-portable fruit_slash_core-darwin-arm64.lgx
-          collect ./ui#lgx-portable fruit_slash-darwin-arm64.lgx
+          collect ./core#lgx-portable peer_swarm_core-darwin-arm64.lgx
+          collect ./ui#lgx-portable peer_swarm-darwin-arm64.lgx
           ls -lh _artifacts
           file _artifacts/*.lgx || true
 

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect width="256" height="256" rx="28" fill="#070b12"/>
+  <g stroke="#1a2a38" stroke-width="1" fill="none">
+    <path d="M16 48h224M16 96h224M16 144h224M16 192h224"/>
+    <path d="M48 16v224M96 16v224M144 16v224M192 16v224"/>
+  </g>
+  <g fill="none" stroke="#2aa8c8" stroke-width="2" stroke-linecap="round">
+    <path d="M128 128L64 72" opacity="0.85"/>
+    <path d="M128 128L200 84" opacity="0.7"/>
+    <path d="M128 128L52 168" opacity="0.75"/>
+    <path d="M128 128L196 176" opacity="0.8"/>
+    <path d="M128 128L128 44" opacity="0.55"/>
+    <path d="M128 128L86 214" opacity="0.6"/>
+  </g>
+  <circle cx="64" cy="72" r="7" fill="#e85d8c"/>
+  <circle cx="200" cy="84" r="8" fill="#d4a03c"/>
+  <circle cx="52" cy="168" r="9" fill="#ef5a4e"/>
+  <circle cx="196" cy="176" r="7" fill="#e85d8c"/>
+  <circle cx="128" cy="44" r="6" fill="#d4a03c"/>
+  <circle cx="86" cy="214" r="7" fill="#ef5a4e"/>
+  <polygon points="128,100 152,114 152,142 128,156 104,142 104,114" fill="#3ee0c0"/>
+  <circle cx="128" cy="128" r="7" fill="#082018"/>
+  <circle cx="168" cy="118" r="4" fill="#7ef0ff"/>
+  <circle cx="178" cy="128" r="3" fill="#7ef0ff"/>
+  <circle cx="186" cy="140" r="2.5" fill="#8cff6a"/>
+</svg>

@@ -1,3 +1,3 @@
-#include "fruit_slash.h"
+#include "game.hpp"
 #include "verify_json.h"
-gk::Spec gkGameSpec() { return fruit_slash::spec(); }
+gk::Spec gkGameSpec() { return peer_swarm::spec(); }
