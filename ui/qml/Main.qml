@@ -455,14 +455,6 @@ Item {
                 var adx = Math.abs(dx) < 1 ? 1 : Math.abs(dx)
                 return Math.atan2(dy, adx)
             }
-            function playerLookLeft(px, dir) {
-                var aimLeft = root.aimX < px
-                var d = dir || 0
-                var goingUp = (d === 1 || d === 2 || d === 8)
-                // Up / up-left / up-right plus aim-left: face left with the gun.
-                if (goingUp && (aimLeft || root.aimX <= px)) return true
-                return aimLeft
-            }
             function drawHeldGun(x, y, r, sw, destY, sh, lookLeft, gun) {
                 if (gun < 0 || !isImageLoaded(board.sprGuns)) return
                 var cell = root.gunCell(gun)
@@ -471,28 +463,27 @@ Item {
                 var gw = Math.max(56, r * 4)
                 var gh = gw * (board.gunFh / board.gunFw)
                 var handY = y + destY + sh * 0.47
-                var screenRight = x + sw * 0.26
-                var rhx = x + (lookLeft ? 1 : -1) * sw * 0.26
-                var lhx = x + (lookLeft ? -1 : 1) * sw * 0.22
+                var screenRight = x + sw * 0.22
+                var rhx = x + (lookLeft ? 1 : -1) * sw * 0.22
+                var lhx = x + (lookLeft ? -1 : 1) * sw * 0.20
                 var spots = two ? [rhx, lhx] : [screenRight]
                 for (var hi = 0; hi < spots.length; hi++) {
                     var hx = spots[hi]
                     var hy = handY + (two && hi === 1 ? 3 : 0)
                     ctx.save()
                     ctx.translate(hx, hy)
-                    // Same horizontal flip as the body so eyes and muzzle share aim.
-                    // Sheet barrels face left; flip when looking right.
-                    if (!lookLeft) ctx.scale(-1, 1)
+                    // Grip at the hand. Pitch as if aiming right; flip when the mouse is left.
+                    if (lookLeft) ctx.scale(-1, 1)
                     ctx.rotate(pitch)
                     ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
-                                  -gw * 0.88, -gh * 0.52, gw, gh)
+                                  -gw * 0.12, -gh * 0.52, gw, gh)
                     ctx.restore()
                 }
             }
             function drawSprite(x, y, r, dir, moving, tick, cop, kind, aim, gun) {
                 var d = dir || 0
                 if (d < 0 || d > 8) d = 0
-                var lookLeft = cop ? ((root.dirX[d] || 0) < 0) : playerLookLeft(x, d)
+                var lookLeft = cop ? ((root.dirX[d] || 0) < 0) : (root.aimX < x)
                 var sz = bodySize(r, cop, kind)
                 var sh = sz.sh, sw = sz.sw
                 var idle = cop ? copIdle(kind) : board.sprPlayer
