@@ -472,10 +472,11 @@ Item {
                     var hy = handY + (two && hi === 1 ? 3 : 0)
                     ctx.save()
                     ctx.translate(hx, hy)
-                    if (wantLeft) ctx.scale(-1, 1)
+                    // Gun sheet barrels face left. Flip when aiming right so the muzzle matches aim.
+                    if (!wantLeft) ctx.scale(-1, 1)
                     ctx.rotate(pitch)
                     ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
-                                  -gw * 0.12, -gh * 0.52, gw, gh)
+                                  -gw * 0.88, -gh * 0.52, gw, gh)
                     ctx.restore()
                 }
             }
