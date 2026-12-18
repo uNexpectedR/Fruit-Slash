@@ -1,0 +1,27 @@
+{
+  "name": "fruit_slash",
+  "display_name": "Fruit Slash",
+  "icon": "icon.png",
+  "version": "0.2.0",
+  "author": "uNexpectedR",
+  "type": "ui_qml",
+  "category": "games",
+  "description": "Slash fruit with a machete. Your pointer is the blade — drag, or on the HTML page use the camera for your whole hand. Endless: three lives, miss or bomb costs one. Claim: slice twenty fruits. Built on gamekit, the Logos game SDK.",
+  "view": "qml/Main.qml",
+  "dependencies": [
+    "fruit_slash_core"
+  ],
+  "nix": {
+    "packages": {
+      "build": [],
+      "runtime": []
+    },
+    "external_libraries": [],
+    "cmake": {
+      "find_packages": [],
+      "extra_sources": [],
+      "extra_include_dirs": [],
+      "extra_link_libraries": []
+    }
+  }
+}

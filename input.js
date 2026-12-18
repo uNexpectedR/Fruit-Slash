@@ -1,11 +1,13 @@
-/* Fruit Slash — index fingertip (x, y) and mouse-drag share one slash trail. */
+/* Fruit Slash — whole-hand centroid (x, y, angle) and mouse-drag share one slash trail. */
 (function (root) {
   "use strict";
 
   var TRAIL_MS = 260;
   var GAP_MS = 140;
   var MIN_SLASH_SPEED = 160;
-  var POINTER_INDEX = 8;
+  var HAND_LANDMARKS = 21;
+  var WRIST = 0;
+  var FINGER_TIPS = [8, 12, 16, 20];
   var HANDS_VERSION = "0.4.1675469240";
   var HANDS_CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/hands@" + HANDS_VERSION;
 
@@ -83,6 +85,58 @@
     };
   }
 
+  function wrapDelta(from, to) {
+    var d = to - from;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+
+  function handPose(landmarks, w, h) {
+    var n = landmarks.length;
+    var i;
+    var pts = [];
+    var sx = 0;
+    var sy = 0;
+    var p;
+    for (i = 0; i < n; i++) {
+      p = mirrorPoint(landmarks[i], w, h);
+      pts.push(p);
+      sx += p.x;
+      sy += p.y;
+    }
+    var cx = sx / n;
+    var cy = sy / n;
+    var wrist = pts[WRIST] || { x: cx, y: cy };
+    var tx = 0;
+    var ty = 0;
+    var c = 0;
+    for (i = 0; i < FINGER_TIPS.length; i++) {
+      p = pts[FINGER_TIPS[i]];
+      if (!p) continue;
+      tx += p.x;
+      ty += p.y;
+      c += 1;
+    }
+    if (c) {
+      tx /= c;
+      ty /= c;
+    } else {
+      tx = cx;
+      ty = cy;
+    }
+    var mcp = pts[9] || pts[5] || wrist;
+    var palm = Math.hypot(mcp.x - wrist.x, mcp.y - wrist.y);
+    return {
+      x: cx,
+      y: cy,
+      angle: Math.atan2(ty - wrist.y, tx - wrist.x),
+      scale: Math.max(0.7, Math.min(1.7, palm / 72)),
+      nx: cx / (w || 1),
+      ny: cy / (h || 1)
+    };
+  }
+
   function smoothingFactor(dt, cutoff) {
     var r = 2 * Math.PI * cutoff * dt;
     return r / (r + 1);
@@ -116,6 +170,11 @@
     return this.prev;
   };
 
+  OneEuro.prototype.filterAngle = function (value, dt) {
+    if (this.prev == null) return this.filter(value, dt);
+    return this.filter(this.prev + wrapDelta(this.prev, value), dt);
+  };
+
   function create(opts) {
     var canvas = opts.canvas;
     var video = opts.video;
@@ -124,6 +183,8 @@
     var pointerId = null;
     var cursor = null;
     var source = "none";
+    var mouseHeading = -0.65;
+    var lastMouse = null;
     var camera = {
       status: "off",
       detail: "",
@@ -138,10 +199,14 @@
       lostAt: 0,
       target: null,
       display: null,
+      heading: -0.65,
+      scale: 1,
       normTarget: null,
       lastTick: 0,
       fx: new OneEuro(0.55, 0.035, 1),
       fy: new OneEuro(0.55, 0.035, 1),
+      fa: new OneEuro(0.7, 0.04, 1),
+      fs: new OneEuro(0.8, 0.02, 1),
       nx: new OneEuro(0.7, 0.8, 1),
       ny: new OneEuro(0.7, 0.8, 1)
     };
@@ -163,7 +228,8 @@
         try { canvas.setPointerCapture(evt.pointerId); } catch (e) {}
       }
       var p = canvasPoint(canvas, evt);
-      cursor = { x: p.x, y: p.y, from: "mouse" };
+      lastMouse = { x: p.x, y: p.y };
+      cursor = { x: p.x, y: p.y, from: "mouse", angle: mouseHeading, scale: 1 };
       source = "mouse";
       addPoint(trail, p.x, p.y, performance.now());
       evt.preventDefault();
@@ -171,12 +237,18 @@
 
     function onPointerMove(evt) {
       var p = canvasPoint(canvas, evt);
+      if (lastMouse) {
+        var dx = p.x - lastMouse.x;
+        var dy = p.y - lastMouse.y;
+        if (dx * dx + dy * dy > 9) mouseHeading = Math.atan2(dy, dx);
+      }
+      lastMouse = { x: p.x, y: p.y };
       if (dragging && (pointerId == null || evt.pointerId === pointerId)) {
-        cursor = { x: p.x, y: p.y, from: "mouse" };
+        cursor = { x: p.x, y: p.y, from: "mouse", angle: mouseHeading, scale: 1 };
         source = "mouse";
         addPoint(trail, p.x, p.y, performance.now());
       } else if (!dragging && camera.status !== "live") {
-        cursor = { x: p.x, y: p.y, from: "hover" };
+        cursor = { x: p.x, y: p.y, from: "hover", angle: mouseHeading, scale: 1 };
       }
     }
 
@@ -196,7 +268,7 @@
     function onHandsResults(results) {
       var now = performance.now();
       var marks = results && results.multiHandLandmarks;
-      if (!marks || !marks.length || !marks[0] || !marks[0][POINTER_INDEX]) {
+      if (!marks || !marks.length || !marks[0] || marks[0].length < HAND_LANDMARKS) {
         if (camera.status === "live") {
           if (!camera.lostAt) camera.lostAt = now;
           if (now - camera.lostAt > LOST_MS) {
@@ -205,8 +277,12 @@
             camera.target = null;
             camera.display = null;
             camera.normTarget = null;
+            camera.heading = -0.65;
+            camera.scale = 1;
             camera.fx.reset();
             camera.fy.reset();
+            camera.fa.reset();
+            camera.fs.reset();
             camera.nx.reset();
             camera.ny.reset();
             if (source === "pointer") cursor = null;
@@ -217,15 +293,12 @@
       camera.lostAt = 0;
       camera.status = "live";
       var dim = size();
-      var p = mirrorPoint(marks[0][POINTER_INDEX], dim.w, dim.h);
-      camera.target = p;
-      camera.normTarget = {
-        x: 1 - marks[0][POINTER_INDEX].x,
-        y: marks[0][POINTER_INDEX].y
-      };
-      if (!camera.display) camera.display = { x: p.x, y: p.y };
+      var pose = handPose(marks[0], dim.w, dim.h);
+      camera.target = { x: pose.x, y: pose.y, angle: pose.angle, scale: pose.scale };
+      camera.normTarget = { x: pose.nx, y: pose.ny };
+      if (!camera.display) camera.display = { x: pose.x, y: pose.y };
       if (!camera.wristNorm) {
-        camera.wristNorm = { x: camera.normTarget.x, y: camera.normTarget.y };
+        camera.wristNorm = { x: pose.nx, y: pose.ny };
       }
     }
 
@@ -257,14 +330,18 @@
       var dt = camera.lastTick ? Math.min(0.05, (now - camera.lastTick) / 1000) : 0.016;
       var x = camera.fx.filter(camera.target.x, dt);
       var y = camera.fy.filter(camera.target.y, dt);
+      var ang = camera.fa.filterAngle(camera.target.angle, dt);
+      var sc = camera.fs.filter(camera.target.scale || 1, dt);
       camera.display = { x: x, y: y };
+      camera.heading = ang;
+      camera.scale = sc;
       if (camera.normTarget) {
         camera.wristNorm = {
           x: camera.nx.filter(camera.normTarget.x, dt),
           y: camera.ny.filter(camera.normTarget.y, dt)
         };
       }
-      cursor = { x: x, y: y, from: "pointer" };
+      cursor = { x: x, y: y, from: "pointer", angle: ang, scale: sc };
       source = "pointer";
       if (slashActive) {
         var last = trail.points.length ? trail.points[trail.points.length - 1] : null;
@@ -382,9 +459,13 @@
       camera.target = null;
       camera.display = null;
       camera.normTarget = null;
+      camera.heading = -0.65;
+      camera.scale = 1;
       camera.lostAt = 0;
       camera.fx.reset();
       camera.fy.reset();
+      camera.fa.reset();
+      camera.fs.reset();
       camera.nx.reset();
       camera.ny.reset();
       if (source === "pointer") {
@@ -421,7 +502,7 @@
   }
 
   root.FruitSlashInput = {
-    POINTER_INDEX: POINTER_INDEX,
+    HAND_LANDMARKS: HAND_LANDMARKS,
     TRAIL_MS: TRAIL_MS,
     MIN_SLASH_SPEED: MIN_SLASH_SPEED,
     createTrail: createTrail,
