@@ -6,7 +6,7 @@
   "author": "uNexpectedR",
   "type": "ui_qml",
   "category": "games",
-  "description": "Stay a node on the Logos grid. Auto Waku Relay, a Relay Trail while you move, dash through the swarm. Built on gamekit, the Logos game SDK.",
+  "description": "A small runner in black sunglasses. Cops chase. You start with a gun. Grab weapons and boosts off the map. Score is hits. Built on gamekit, the Logos game SDK.",
   "view": "qml/Main.qml",
   "dependencies": [
     "peer_swarm_core"

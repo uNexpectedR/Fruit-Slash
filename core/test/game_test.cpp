@@ -33,7 +33,7 @@ static void still_dies() {
     CHECK(g.why() == "hit" || g.why() == "time", "why %s", g.why().c_str());
     int64_t sc = 0;
     CHECK(spec().score(g, sc) && sc == g.score(), "score hook");
-    CHECK(sc == g.sim().aliveTicks + g.sim().packetsGot * kTickHz, "score formula %lld", (long long)sc);
+    CHECK(sc == g.sim().hits, "score formula %lld want hits %lld", (long long)sc, (long long)g.sim().hits);
 }
 
 static void replay_matches() {
@@ -82,6 +82,23 @@ static void dash_iframes() {
     CHECK(dashed, "never dashed");
 }
 
+static void hits_score() {
+    Params p = Params::endlessDefaults();
+    Game g(kSeed, p);
+    int64_t last = 0;
+    bool sawHit = false;
+    for (int t = 0; t < 1800 && !g.over(); t++) {
+        const std::string e = g.step(circle(t), {});
+        CHECK(e.empty(), "hit-step: %s", e.c_str());
+        CHECK(g.score() == g.sim().hits, "score drifted from hits");
+        CHECK(g.score() >= last, "score dropped");
+        if (g.sim().hits > 0) sawHit = true;
+        last = g.score();
+    }
+    CHECK(sawHit, "never landed a hit");
+    CHECK(g.sim().me.wep == kWepPistol || g.sim().me.wep >= 0, "weapon %d", g.sim().me.wep);
+}
+
 static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
@@ -94,6 +111,7 @@ int main() {
     replay_matches();
     give_up();
     dash_iframes();
+    hits_score();
     claim_params();
     if (fails) { printf("%d failed\n", fails); return 1; }
     printf("ok\n");

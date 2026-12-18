@@ -9,9 +9,9 @@ namespace {
 const int COS[9] = {0, 0, 724, 1024, 724, 0, -724, -1024, -724};
 const int SIN[9] = {0, -1024, -724, 0, 724, 1024, 724, 0, -724};
 
-const int64_t kKindR[3] = {8 * kU, 11 * kU, 14 * kU};
+const int64_t kKindR[3] = {9 * kU, 11 * kU, 13 * kU};
 const int64_t kKindHp[3] = {3, 7, 10};
-const int64_t kKindSp[3] = {92, 52, 70};
+const int64_t kKindSp[3] = {96, 54, 72};
 
 int64_t clamp64(int64_t v, int64_t lo, int64_t hi) {
     return v < lo ? lo : (v > hi ? hi : v);
@@ -50,28 +50,45 @@ void Sim::reset(gk::Rng* r) {
     enemies.clear();
     pings.clear();
     packets.clear();
+    pickups.clear();
     enemies.reserve(kMaxEnemies);
     pings.reserve(kMaxPings);
     packets.reserve(kMaxPackets);
+    pickups.reserve(kMaxPickups);
     trailN = trailI = 0;
     burst = Burst{};
     for (int i = 0; i < kUpgrades; i++) up[i] = 0;
+    speedBoost = 0;
+    triggerBoost = 0;
     nOffer = 0;
     choosing = false;
     t = 0;
     aliveTicks = 0;
     packetsGot = 0;
+    hits = 0;
     xp = 0;
     need = 4;
     level = 1;
     wave = 0;
     spawnIn = 24;
-    fireIn = 10;
+    lootIn = 18;
+    fireIn = 6;
     dead = false;
 }
 
 int64_t Sim::nodeSpeed() const {
-    return kBaseSpeed + up[kUpBand] * 18;
+    return kBaseSpeed + up[kUpBand] * 18 + speedBoost;
+}
+
+int64_t Sim::firePeriod() const {
+    int64_t period = 16;
+    if (me.wep == kWepSmg) period = 7;
+    else if (me.wep == kWepShotgun) period = 24;
+    else if (me.wep == kWepRifle) period = 14;
+    period -= up[kUpWaku] * 2;
+    period -= triggerBoost;
+    if (period < 5) period = 5;
+    return period;
 }
 
 int64_t Sim::speedOf(const Enemy& e) const {
@@ -116,10 +133,7 @@ void Sim::trailHit() {
         }
         if (!hit) continue;
         e.slow = 10;
-        if ((t & 3) == 0) {
-            e.hp -= 1;
-            if (e.hp <= 0) killEnemy(e);
-        }
+        if ((t & 3) == 0) hurtEnemy(e, 1);
     }
 }
 
@@ -171,6 +185,41 @@ void Sim::spawnWave() {
     spawnIn = gap;
 }
 
+void Sim::spawnLoot() {
+    if (lootIn > 0) { lootIn--; return; }
+    lootIn = 50 + rng->below(40);
+    Pickup* slot = nullptr;
+    int live = 0;
+    for (Pickup& p : pickups) {
+        if (p.alive) live++;
+        else if (!slot) slot = &p;
+    }
+    if (live >= kMaxPickups) return;
+    if (!slot) {
+        if ((int)pickups.size() >= kMaxPickups) return;
+        pickups.push_back(Pickup{});
+        slot = &pickups.back();
+    }
+    Pickup& p = *slot;
+    p = Pickup{};
+    p.alive = true;
+    const int64_t lo = 120 * kU;
+    const int64_t span = 1560 * kU;
+    int tries = 10;
+    do {
+        p.x = lo + rng->below(span);
+        p.y = lo + rng->below(span);
+        tries--;
+    } while (tries > 0 && dist2(p.x, p.y, me.x, me.y) <= 0x4c8fff);
+    if (rng->below(100) < 48) {
+        p.kind = kPickWeapon;
+        p.id = (int)rng->below(kWeapons);
+    } else {
+        p.kind = kPickBoost;
+        p.id = (int)rng->below(kBoosts);
+    }
+}
+
 void Sim::thinkEnemies() {
     for (Enemy& e : enemies) {
         if (!e.alive) continue;
@@ -193,6 +242,14 @@ void Sim::thinkEnemies() {
     }
 }
 
+void Sim::hurtEnemy(Enemy& e, int64_t dmg) {
+    if (!e.alive || dmg <= 0) return;
+    const int64_t dealt = dmg < e.hp ? dmg : e.hp;
+    e.hp -= dmg;
+    hits += dealt;
+    if (e.hp <= 0) killEnemy(e);
+}
+
 void Sim::killEnemy(Enemy& e) {
     if (!e.alive) return;
     e.alive = false;
@@ -208,40 +265,47 @@ void Sim::killEnemy(Enemy& e) {
     packets.push_back({e.x, e.y, true});
 }
 
+void Sim::emitPing(int dir, int64_t dmg, int64_t pierce) {
+    if (dir <= 0 || dir >= kDirs) return;
+    Ping p;
+    p.alive = true;
+    p.x = me.x;
+    p.y = me.y;
+    p.vx = (int64_t)COS[dir] * kPingSpeed / 1024;
+    p.vy = (int64_t)SIN[dir] * kPingSpeed / 1024;
+    p.dmg = dmg;
+    p.life = me.wep == kWepRifle ? kRifleLife : kPingLife;
+    p.pierce = pierce;
+    p.r = kPingR;
+    if ((int)pings.size() < kMaxPings) pings.push_back(p);
+    else {
+        for (Ping& slot : pings) if (!slot.alive) { slot = p; return; }
+    }
+}
+
 void Sim::fire() {
     if (fireIn > 0) { fireIn--; return; }
     const int idx = nearest(me.x, me.y);
     if (idx < 0) { fireIn = 4; return; }
-    int64_t period = kFireBase - up[kUpWaku] * 3;
-    if (period < 6) period = 6;
-    fireIn = period;
+    fireIn = firePeriod();
     const Enemy& tgt = enemies[(size_t)idx];
     const int aim = dir8(tgt.x - me.x, tgt.y - me.y);
     if (aim == kDirStill) return;
-    const int64_t dmg = 2 + up[kUpWaku];
-    const int64_t pierce = up[kUpOnion];
-    auto emit = [&](int dir) {
-        if (dir <= 0 || dir >= kDirs) return;
-        Ping p;
-        p.alive = true;
-        p.x = me.x;
-        p.y = me.y;
-        p.vx = (int64_t)COS[dir] * kPingSpeed / 1024;
-        p.vy = (int64_t)SIN[dir] * kPingSpeed / 1024;
-        p.dmg = dmg;
-        p.life = kPingLife;
-        p.pierce = pierce;
-        if ((int)pings.size() < kMaxPings) pings.push_back(p);
-        else {
-            for (Ping& slot : pings) if (!slot.alive) { slot = p; return; }
-        }
-    };
-    emit(aim);
-    if (up[kUpOnion] >= 2) {
+    me.aim = aim;
+    int64_t dmg = 2 + up[kUpWaku];
+    int64_t pierce = up[kUpOnion];
+    if (me.wep == kWepSmg) dmg = 1 + up[kUpWaku];
+    else if (me.wep == kWepRifle) {
+        dmg = 4 + up[kUpWaku];
+        if (pierce < 1) pierce = 1;
+    }
+    const bool spread = me.wep == kWepShotgun || up[kUpOnion] >= 2;
+    emitPing(aim, dmg, pierce);
+    if (spread) {
         int a = aim - 1; if (a < 1) a = 8;
         int b = aim + 1; if (b > 8) b = 1;
-        emit(a);
-        emit(b);
+        emitPing(a, dmg, pierce);
+        emitPing(b, dmg, pierce);
     }
     if (up[kUpMesh] > 0) {
         const int64_t br = (36 + 10 * up[kUpMesh]) * kU;
@@ -250,10 +314,7 @@ void Sim::fire() {
         const int64_t rr = br * br;
         for (Enemy& e : enemies) {
             if (!e.alive) continue;
-            if (dist2(me.x, me.y, e.x, e.y) <= rr) {
-                e.hp -= bdmg;
-                if (e.hp <= 0) killEnemy(e);
-            }
+            if (dist2(me.x, me.y, e.x, e.y) <= rr) hurtEnemy(e, bdmg);
         }
     }
 }
@@ -273,8 +334,7 @@ void Sim::movePings() {
             if (!e.alive) continue;
             const int64_t hitR = e.r + pr;
             if (dist2(p.x, p.y, e.x, e.y) <= hitR * hitR) {
-                e.hp -= p.dmg;
-                if (e.hp <= 0) killEnemy(e);
+                hurtEnemy(e, p.dmg);
                 if (p.pierce > 0) p.pierce--;
                 else { p.alive = false; break; }
             }
@@ -308,11 +368,40 @@ void Sim::collect() {
     }
 }
 
+void Sim::applyBoost(int id) {
+    if (id == kBoostSpeed) {
+        speedBoost += 24;
+        if (speedBoost > 120) speedBoost = 120;
+    } else if (id == kBoostShield) {
+        me.maxHp++;
+        me.hp++;
+    } else if (id == kBoostDash) {
+        if (up[kUpBand] < kUpMax) up[kUpBand]++;
+    } else if (id == kBoostTrigger) {
+        triggerBoost += 2;
+        if (triggerBoost > 10) triggerBoost = 10;
+    }
+}
+
+void Sim::collectLoot() {
+    const int64_t grab = (20 * kU) * (20 * kU);
+    for (Pickup& p : pickups) {
+        if (!p.alive) continue;
+        if (dist2(p.x, p.y, me.x, me.y) > grab) continue;
+        p.alive = false;
+        if (p.kind == kPickWeapon) {
+            if (p.id >= 0 && p.id < kWeapons) me.wep = p.id;
+        } else {
+            applyBoost(p.id);
+        }
+    }
+}
+
 void Sim::contact() {
     if (me.dashLeft > 0 || me.hurt > 0) return;
     for (const Enemy& e : enemies) {
         if (!e.alive) continue;
-        const int64_t rr = (e.r + kNodeR - 2 * kU);
+        const int64_t rr = e.r + 9 * kU;
         if (dist2(me.x, me.y, e.x, e.y) <= rr * rr) {
             if (me.hp > 1) {
                 me.hp--;
@@ -404,12 +493,14 @@ void Sim::tick(int dir, bool dash, int pick) {
     moveNode(dir, dash);
     trailPush();
     spawnWave();
+    spawnLoot();
     thinkEnemies();
     trailHit();
     fire();
     movePings();
     movePackets();
     collect();
+    collectLoot();
     contact();
     maybeLevel();
     if (!dead) aliveTicks++;

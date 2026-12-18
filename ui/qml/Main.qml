@@ -1,9 +1,8 @@
 // Peer Swarm on gamekit: peer_swarm_core is a gk::Host. This view draws the grid and
 // sends keys. Rules, record, proof of work, check and claim live in the core.
 //
-// WASD / arrows move the node. Space or Shift dashes (i-frames). Auto Waku Relay
-// pings the nearest host. Moving leaves a Relay Trail. Standing still builds Trace.
-// Level up: pick 1 of 3. R / Enter restarts the instant a run ends.
+// WASD / arrows move. Space or Shift dashes (i-frames). Pistol auto-fires. Cops chase.
+// Map weapons and boosts. Score is hits. Level up: pick 1 of 3. R / Enter restarts.
 
 import QtQuick
 import QtQuick.Controls
@@ -29,19 +28,23 @@ Item {
     readonly property color cAccent: tok(pal.primary, "#3ee0c0")
     readonly property color cOk: tok(pal.success, "#5fbf7f")
     readonly property color cBad: tok(pal.error, "#ef6f6c")
-    readonly property color cPing: "#7ef0ff"
+    readonly property color cPing: "#f2d36b"
     readonly property color cTrail: "#2aa8c8"
     readonly property color cPacket: "#8cff6a"
     readonly property color cTrace: "#ff6b4a"
-    readonly property var kindFill: ["#e85d8c", "#d4a03c", "#ef5a4e"]
+    readonly property color cSkin: "#e0b089"
     readonly property var upName: ["Waku Relay", "Onion Routing", "ZK Shield", "Mesh Burst", "Bandwidth Boost"]
     readonly property var upBlurb: [
-        "Pings fire faster and hit harder.",
-        "Pings pierce. At two stacks they split.",
+        "Shots fire faster and hit harder.",
+        "Shots pierce. At two stacks they split.",
         "Another hit before you drop.",
-        "Each ping pulses damage around you.",
+        "Each shot pulses damage around you.",
         "Move quicker. Dash comes back sooner."
     ]
+    readonly property var wepName: ["Pistol", "SMG", "Shotgun", "Rifle"]
+    readonly property var boostName: ["Speed", "Shield", "Dash", "Trigger"]
+    readonly property var dirX: [0, 0, 0.7, 1, 0.7, 0, -0.7, -1, -0.7]
+    readonly property var dirY: [0, -1, -0.7, 0, 0.7, 1, 0.7, 0, -0.7]
 
     readonly property string coreName: "peer_swarm_core"
     function _deliver(cb, raw) { if (cb) { try { cb(raw === undefined || raw === null ? "" : raw) } catch (e) { console.warn("peer swarm view: " + e) } } }
@@ -108,7 +111,7 @@ Item {
             return
         }
         callVia("abandon", [root.info.gameId], null)
-        root.screen = "over"; root.message = "You left the grid."
+        root.screen = "over"; root.message = "You ran."
     }
 
     function publishScore() {
@@ -160,7 +163,7 @@ Item {
             board.requestPaint()
             if (f.over && root.screen === "play") {
                 if (f.won || root.endless) root.screen = "checking"
-                else { root.screen = "over"; root.message = f.why === "time" ? "Out of time." : ("The swarm got you.") }
+                else { root.screen = "over"; root.message = f.why === "time" ? "Out of time." : ("The cops got you.") }
             }
             if (root.screen === "checking" && f.check && f.check.state === "done") {
                 root.screen = f.check.result && f.check.result.ok ? (root.endless ? "scored" : "won") : "over"
@@ -260,50 +263,125 @@ Item {
                 ctx.closePath(); ctx.fill()
             }
 
-            function diamond(cx, cy, r) {
+            var loot = f.pickups || []
+            for (var li = 0; li < loot.length; li++) {
+                var L = loot[li]
+                var lx = L[0], ly = L[1], lr = Math.max(6, L[2])
+                var isWep = L[3] === 0
+                ctx.globalAlpha = 0.22
+                ctx.fillStyle = isWep ? "#d4b24a" : "#3ee0c0"
+                ctx.beginPath(); ctx.arc(lx, ly, lr + 4, 0, Math.PI * 2); ctx.fill()
+                ctx.globalAlpha = 1
+                ctx.fillStyle = isWep ? "#c9a227" : "#1f6f62"
+                ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.fill()
+                ctx.strokeStyle = isWep ? "#f3e0a8" : "#7ee8d4"
+                ctx.lineWidth = 1.5
+                ctx.stroke()
+                ctx.strokeStyle = "#f4f7f6"
+                ctx.lineWidth = 2
                 ctx.beginPath()
-                ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy)
-                ctx.closePath()
-            }
-            function square(cx, cy, r) {
-                ctx.beginPath(); ctx.rect(cx - r, cy - r, r * 2, r * 2)
-            }
-            function hex(cx, cy, r) {
-                ctx.beginPath()
-                for (var k = 0; k < 6; k++) {
-                    var a = Math.PI / 6 + k * Math.PI / 3
-                    var hx = cx + r * Math.cos(a), hy = cy + r * Math.sin(a)
-                    if (k === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy)
+                if (isWep) {
+                    ctx.moveTo(lx - lr * 0.45, ly)
+                    ctx.lineTo(lx + lr * 0.5, ly)
+                    ctx.moveTo(lx - lr * 0.2, ly)
+                    ctx.lineTo(lx - lr * 0.2, ly + lr * 0.35)
+                } else {
+                    ctx.moveTo(lx, ly - lr * 0.4)
+                    ctx.lineTo(lx, ly + lr * 0.4)
+                    ctx.moveTo(lx - lr * 0.4, ly)
+                    ctx.lineTo(lx + lr * 0.4, ly)
                 }
-                ctx.closePath()
+                ctx.stroke()
             }
 
+            function drawHuman(x, y, r, dir, moving, tick, cop, kind, aim, gun) {
+                var d = dir || 0
+                if (d < 0 || d > 8) d = 0
+                var a = (aim === undefined || aim === null) ? d : aim
+                if (a < 0 || a > 8) a = d
+                var fx = root.dirX[a] || 0, fy = root.dirY[a] || 0
+                var swing = moving ? Math.sin(tick * 0.42) : 0
+                var leg = r * 0.5 * swing
+                ctx.lineCap = "round"
+                ctx.strokeStyle = cop ? "#070b14" : "#141414"
+                ctx.lineWidth = Math.max(2, r * 0.28)
+                ctx.beginPath()
+                ctx.moveTo(x - r * 0.12, y + r * 0.15)
+                ctx.lineTo(x - r * 0.38 + (moving ? -leg : 0), y + r * 1.12)
+                ctx.moveTo(x + r * 0.12, y + r * 0.15)
+                ctx.lineTo(x + r * 0.38 + (moving ? leg : 0), y + r * 1.12)
+                ctx.stroke()
+                var body = cop ? (kind === 2 ? "#101828" : "#1a2748") : "#2c2c2c"
+                ctx.fillStyle = body
+                ctx.beginPath()
+                ctx.moveTo(x - r * 0.42, y - r * 0.15)
+                ctx.lineTo(x + r * 0.42, y - r * 0.15)
+                ctx.lineTo(x + r * 0.34, y + r * 0.55)
+                ctx.lineTo(x - r * 0.34, y + r * 0.55)
+                ctx.closePath()
+                ctx.fill()
+                if (cop) {
+                    ctx.fillStyle = "#2f6ad4"
+                    ctx.fillRect(x - r * 0.42, y - r * 0.02, r * 0.84, r * 0.22)
+                    ctx.fillStyle = "#d8dee8"
+                    ctx.fillRect(x - r * 0.08, y + r * 0.08, r * 0.16, r * 0.16)
+                }
+                ctx.strokeStyle = cop ? "#0d1528" : "#1a1a1a"
+                ctx.lineWidth = Math.max(2, r * 0.22)
+                ctx.beginPath()
+                ctx.moveTo(x, y)
+                ctx.lineTo(x - r * 0.55 + (moving ? leg * 0.4 : 0), y + r * 0.35)
+                ctx.moveTo(x, y)
+                ctx.lineTo(x + r * 0.55 + (moving ? -leg * 0.4 : 0), y + r * 0.35)
+                ctx.stroke()
+                if (gun) {
+                    ctx.strokeStyle = "#c5c9ce"
+                    ctx.lineWidth = Math.max(2.2, r * 0.22)
+                    ctx.beginPath()
+                    ctx.moveTo(x + fx * r * 0.35, y - r * 0.05 + fy * r * 0.15)
+                    ctx.lineTo(x + fx * r * 1.45, y - r * 0.05 + fy * r * 1.05)
+                    ctx.stroke()
+                    ctx.fillStyle = "#8a9098"
+                    ctx.beginPath()
+                    ctx.arc(x + fx * r * 1.45, y - r * 0.05 + fy * r * 1.05, Math.max(1.5, r * 0.12), 0, Math.PI * 2)
+                    ctx.fill()
+                }
+                ctx.fillStyle = root.cSkin
+                ctx.beginPath(); ctx.arc(x, y - r * 0.72, r * 0.4, 0, Math.PI * 2); ctx.fill()
+                if (cop) {
+                    ctx.fillStyle = "#0a1020"
+                    ctx.fillRect(x - r * 0.42, y - r * 1.12, r * 0.84, r * 0.28)
+                    ctx.fillStyle = "#2f6ad4"
+                    ctx.fillRect(x - r * 0.18, y - r * 0.96, r * 0.36, r * 0.1)
+                } else {
+                    ctx.fillStyle = "#0a0a0a"
+                    ctx.fillRect(x - r * 0.34, y - r * 0.82, r * 0.68, r * 0.16)
+                    ctx.fillRect(x - r * 0.05, y - r * 0.8, r * 0.1, r * 0.08)
+                }
+            }
+
+            var tick = f.t || 0
             var ens = f.enemies || []
             for (var j = 0; j < ens.length; j++) {
                 var e = ens[j]
-                ctx.fillStyle = root.kindFill[e[3] % 3]
-                ctx.globalAlpha = e[6] ? 0.55 : 0.9
-                if (e[3] === 1) square(e[0], e[1], e[2])
-                else if (e[3] === 2) hex(e[0], e[1], e[2])
-                else diamond(e[0], e[1], e[2])
-                ctx.fill()
+                ctx.globalAlpha = e[6] ? 0.7 : 1
+                drawHuman(e[0], e[1], e[2], e[7] || 0, true, tick + j * 3, true, e[3], e[7] || 0, false)
                 ctx.globalAlpha = 1
-                ctx.strokeStyle = "rgba(255,255,255,0.2)"
-                ctx.lineWidth = 1
-                ctx.stroke()
                 if (e[5] > 0) {
                     ctx.fillStyle = "#1a1010"
-                    ctx.fillRect(e[0] - e[2], e[1] - e[2] - 5, e[2] * 2, 2)
+                    ctx.fillRect(e[0] - e[2], e[1] - e[2] - 8, e[2] * 2, 2)
                     ctx.fillStyle = root.cBad
-                    ctx.fillRect(e[0] - e[2], e[1] - e[2] - 5, e[2] * 2 * Math.max(0, e[4] / e[5]), 2)
+                    ctx.fillRect(e[0] - e[2], e[1] - e[2] - 8, e[2] * 2 * Math.max(0, e[4] / e[5]), 2)
                 }
             }
 
             var pings = f.pings || []
             ctx.fillStyle = root.cPing
+            ctx.strokeStyle = "#fff3c0"
+            ctx.lineWidth = 1
             for (var n = 0; n < pings.length; n++) {
                 var g = pings[n]
-                ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(2, g[2]), 0, Math.PI * 2); ctx.fill()
+                ctx.beginPath(); ctx.arc(g[0], g[1], Math.max(2, g[2] * 0.7), 0, Math.PI * 2); ctx.fill()
             }
 
             var me = f.me
@@ -313,29 +391,22 @@ Item {
                     ctx.strokeStyle = "#ffffff"
                     ctx.globalAlpha = 0.5
                     ctx.lineWidth = 3
-                    ctx.beginPath(); ctx.arc(mx, my, mr + 6, 0, Math.PI * 2); ctx.stroke()
+                    ctx.beginPath(); ctx.arc(mx, my, mr + 8, 0, Math.PI * 2); ctx.stroke()
                     ctx.globalAlpha = 1
                 }
                 if (me.dash) {
                     ctx.strokeStyle = root.cPing
                     ctx.globalAlpha = 0.7
                     ctx.lineWidth = 2
-                    ctx.beginPath(); ctx.arc(mx, my, mr + 10, 0, Math.PI * 2); ctx.stroke()
+                    ctx.beginPath(); ctx.arc(mx, my, mr + 12, 0, Math.PI * 2); ctx.stroke()
                     ctx.globalAlpha = 1
                 }
-                ctx.fillStyle = me.trace > 40 ? "#2bb89a" : root.cAccent
-                hex(mx, my, mr)
-                ctx.fill()
-                ctx.strokeStyle = "#dffff6"
-                ctx.lineWidth = 1.5
-                ctx.stroke()
-                ctx.fillStyle = "#082018"
-                ctx.beginPath(); ctx.arc(mx, my, Math.max(2, mr * 0.35), 0, Math.PI * 2); ctx.fill()
+                drawHuman(mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0, me.aim || me.dir || 0, true)
                 if (me.trace > 0) {
                     ctx.strokeStyle = root.cTrace
                     ctx.globalAlpha = Math.min(0.8, me.trace / 80)
                     ctx.lineWidth = 2
-                    ctx.beginPath(); ctx.arc(mx, my, mr + 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * me.trace / 80)
+                    ctx.beginPath(); ctx.arc(mx, my, mr + 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * me.trace / 80)
                     ctx.stroke()
                     ctx.globalAlpha = 1
                 }
@@ -358,11 +429,12 @@ Item {
                 Rectangle { height: parent.height; radius: 4; color: root.cAccent
                     width: root.fr && root.fr.need ? parent.width * Math.min(1, root.fr.xp / root.fr.need) : 0 } }
             Text { color: root.cSub; font.pixelSize: 12
-                text: root.fr ? ("Packets " + root.fr.packetsGot + (root.fr.endless ? "" : " / " + root.fr.goal) + "  ·  " + root.fr.seconds + " s") : "" }
+                text: root.fr ? ((root.wepName[root.fr.me && root.fr.me.wep ? root.fr.me.wep : 0] || "Pistol")
+                    + "  ·  Packets " + root.fr.packetsGot + (root.fr.endless ? "" : " / " + root.fr.goal) + "  ·  " + root.fr.seconds + " s") : "" }
             Text { color: root.cSub; font.pixelSize: 12
-                text: root.fr && root.fr.me ? ("Node HP " + root.fr.me.hp + "/" + root.fr.me.maxHp + (root.fr.me.dashCd > 0 ? "  ·  dash " + root.fr.me.dashCd : "  ·  dash ready")) : "" }
+                text: root.fr && root.fr.me ? ("HP " + root.fr.me.hp + "/" + root.fr.me.maxHp + (root.fr.me.dashCd > 0 ? "  ·  dash " + root.fr.me.dashCd : "  ·  dash ready")) : "" }
             Text { color: root.fr && root.fr.me && root.fr.me.trace > 24 ? root.cTrace : root.cFaint; font.pixelSize: 12
-                text: root.fr && root.fr.me && root.fr.me.trace > 8 ? ("Trace " + Math.round(root.fr.me.trace) + " — keep moving") : "Relay Trail while you move" }
+                text: root.fr && root.fr.me && root.fr.me.trace > 8 ? ("Trace " + Math.round(root.fr.me.trace) + " — keep moving") : "Walk over weapons and boosts" }
         }
     }
     Text {
@@ -379,7 +451,7 @@ Item {
         Column {
             anchors.centerIn: parent; spacing: 8
             Text { anchors.horizontalCenter: parent.horizontalCenter; color: root.cText; font.pixelSize: 30; font.bold: true; text: "Paused" }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; color: root.cSub; font.pixelSize: 14; text: "The swarm waits. Press P." }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; color: root.cSub; font.pixelSize: 14; text: "The cops wait. Press P." }
         }
         MouseArea { anchors.fill: parent; onClicked: root.paused = false }
     }
@@ -431,24 +503,23 @@ Item {
                 spacing: 14
                 Text { Layout.fillWidth: true; color: root.cText; font.pixelSize: 26; font.bold: true; wrapMode: Text.Wrap
                     text: root.screen === "scored" ? ("Score " + (root.fr ? root.fr.score : ""))
-                        : root.screen === "won" ? "You held the grid."
-                        : root.screen === "over" ? "Swarmed"
+                        : root.screen === "won" ? "You got away."
+                        : root.screen === "over" ? "Busted"
                         : root.screen === "checking" ? "Checking your run…"
                         : "Peer Swarm" }
                 Text {
                     Layout.fillWidth: true; color: root.cSub; font.pixelSize: 14; wrapMode: Text.Wrap; textFormat: Text.StyledText
                     visible: root.screen === "start" || root.screen === "starting"
-                    text: "You are a <font color='" + root.cAccent + "'>node</font> on a hostile network. "
-                        + "<b>WASD</b> or arrows move. <b>Space</b> or Shift dashes through hosts (i-frames, then a cooldown). "
-                        + "Waku Relay pings the nearest enemy on its own.<br><br>"
-                        + "Keep moving: your <font color='" + root.cTrail + "'>Relay Trail</font> damages and slows. Stand still and <font color='" + root.cTrace + "'>Trace</font> builds — the swarm speeds up.<br><br>"
-                        + "Packets are XP. Level up, then pick <b>1 of 3</b> from Waku Relay, Onion Routing, ZK Shield, Mesh Burst, Bandwidth Boost. "
-                        + "Score is survival plus packets."
+                    text: "A small runner in <font color='" + root.cAccent + "'>black sunglasses</font>. "
+                        + "<b>WASD</b> or arrows move. <b>Space</b> or Shift dashes (i-frames, then a cooldown). "
+                        + "You start with a pistol that fires at the nearest cop on its own.<br><br>"
+                        + "Black-and-blue <b>police</b> chase you from the edges. Weapons and boosts spawn on the map — walk over them.<br><br>"
+                        + "Score only grows when you <b>hit</b> someone. Packets are still XP: level up, then pick <b>1 of 3</b>."
                 }
                 Text {
                     Layout.fillWidth: true; color: root.cSub; font.pixelSize: 14; wrapMode: Text.Wrap
                     visible: root.screen === "checking"
-                    text: "Replaying " + (root.fr ? root.fr.seconds : 0) + " s on the grid and checking every proof of work."
+                    text: "Replaying " + (root.fr ? root.fr.seconds : 0) + " s and checking every proof of work."
                 }
                 Text {
                     Layout.fillWidth: true; color: root.cSub; font.pixelSize: 14; wrapMode: Text.Wrap
@@ -541,7 +612,7 @@ Item {
                 }
             }
             Text { visible: !(root.scores.entries && root.scores.entries.length); color: root.cSub; font.pixelSize: 13; Layout.fillWidth: true; wrapMode: Text.Wrap
-                text: "No scores yet. Hold the grid." }
+                text: "No scores yet. Land some hits." }
         }
     }
 }

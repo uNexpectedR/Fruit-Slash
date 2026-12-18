@@ -91,7 +91,7 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
             if (!e.alive) continue;
             const int64_t x = vx(e.x, ox, ww), y = vy(e.y, oy, hh), r = vr(e.r, ww);
             if (x < -r || y < -r || x > ww + r || y > hh + r) continue;
-            enemies.push_back({x, y, r, e.kind, e.hp, e.maxHp, e.slow > 0 ? 1 : 0});
+            enemies.push_back({x, y, r, e.kind, e.hp, e.maxHp, e.slow > 0 ? 1 : 0, e.dir});
         }
         json pings = json::array();
         for (const Ping& p : s.pings) {
@@ -102,6 +102,11 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
         for (const Packet& p : s.packets) {
             if (!p.alive) continue;
             drops.push_back({vx(p.x, ox, ww), vy(p.y, oy, hh)});
+        }
+        json loot = json::array();
+        for (const Pickup& p : s.pickups) {
+            if (!p.alive) continue;
+            loot.push_back({vx(p.x, ox, ww), vy(p.y, oy, hh), vr(kLootR, ww), p.kind, p.id});
         }
         json trail = json::array();
         const int n = s.trailN;
@@ -121,11 +126,14 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
             {"hp", s.me.hp}, {"maxHp", s.me.maxHp},
             {"dash", s.me.dashLeft > 0}, {"dashCd", s.me.dashCd},
             {"iframes", s.me.hurt > 0 || s.me.dashLeft > 0},
-            {"trace", s.me.trace}, {"moving", s.me.moving}, {"dir", s.me.dir}
+            {"trace", s.me.trace}, {"moving", s.me.moving}, {"dir", s.me.dir},
+            {"aim", s.me.aim}, {"wep", s.me.wep}
         };
         out["enemies"] = enemies;
         out["pings"] = pings;
         out["packets"] = drops;
+        out["pickups"] = loot;
+        out["t"] = s.t;
         out["trail"] = trail;
         out["burst"] = {
             {"on", s.burst.life > 0},

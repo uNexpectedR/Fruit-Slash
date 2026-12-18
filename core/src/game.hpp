@@ -2,8 +2,8 @@
 // Peer Swarm on gamekit (the Logos game SDK). A node on the grid, Waku pings, escalating
 // swarm. Deterministic: integers only, xoshiro128** from the game seed, 30 Hz, fixed order.
 //
-// Endless (scored): survive until a hit with no ZK Shield left; score is alive ticks plus
-// packets. Claim: gather `goal` packets, each `chunk` of them a proof of work.
+// Endless (scored): survive until a hit with no ZK Shield left; score is hits only.
+// Claim: gather `goal` packets, each `chunk` of them a proof of work.
 
 #include <cstdint>
 #include <climits>
