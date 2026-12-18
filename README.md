@@ -17,7 +17,21 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 Open http://127.0.0.1:8765/
 
-## Install in Basecamp
+## Install in Basecamp (catalog)
+
+Paste this URL in Basecamp **Settings → Package Repositories → Add a repository**:
+
+https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/catalog-f425/logos-repo.json
+
+After that branch is merged, use the same path on `main`:
+
+https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/main/logos-repo.json
+
+That file is the catalog identity card ([catalogue format spec](https://github.com/logos-co/logos-modules-release-tool/blob/main/docs/catalog-format.md)). It points at `catalog/index.json`, which lists the hosted `.lgx` packages. Then open **Package Manager**, install `fruit_slash_core`, then `fruit_slash`. Confirm **Install anyway** if the packages are unsigned. The core depends on `delivery_module` ≥ 0.4.0.
+
+This catalog's current `.lgx` files are **linux-amd64** portable builds.
+
+## Install in Basecamp (local `.lgx`)
 
 Requires Nix with flakes, and Logos Basecamp 0.4.0 or later. Flakes are pinned to `logos-module-builder` **0.4.0**, the tag the [module build docs](https://docs.logos.co/core/build-modules/build-and-run-a-logos-core-module.md) use for Testnet v0.4.0. The core depends on `delivery_module` ≥ 0.4.0 (leaderboard and claims).
 
@@ -48,6 +62,8 @@ The portable `.lgx` matches the machine that built it (`linux-amd64`, `linux-arm
 | `core/` | `fruit_slash_core` — integer rules, record, check, claim, leaderboard |
 | `ui/` | `fruit_slash` — QML view (machete, Play) |
 | `verifier/spec_entry.cpp` | WASM verifier entry (Arcade / gifter) |
+| `logos-repo.json` | Basecamp catalog identity (`indexUrl` → `catalog/index.json`) |
+| `catalog/` | `index.json` + hosted portable `.lgx` packages |
 | `icon.png` | 256×256 app icon |
 
 ## Rules tests
