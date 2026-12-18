@@ -422,7 +422,7 @@
         age = 1 - (now - b.t) / Input.TRAIL_MS;
         if (age <= 0) continue;
         slash = Math.max(a.speed, b.speed) >= Input.MIN_SLASH_SPEED;
-        width = (slash ? 7 : 3) + Math.min(22, (b.speed || 0) / 220) * age;
+        width = (slash ? 9 : 4) + Math.min(26, (b.speed || 0) / 200) * age;
         ctx.shadowColor = slash ? "#9ad8ff" : "rgba(255,250,220,0.4)";
         ctx.shadowBlur = slash ? 22 : 8;
         ctx.strokeStyle = "rgba(255, 252, 235, " + (0.2 + 0.75 * age) + ")";
@@ -487,7 +487,7 @@
     }
 
     function drawMachete(x, y, angle, scale, glow) {
-      var s = scale == null ? 1 : scale;
+      var s = (scale == null ? 1 : scale) * 1.7;
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle == null ? -0.65 : angle);
@@ -552,7 +552,7 @@
       ctx.strokeStyle = c.from === "pointer" ? "rgba(126,224,255,0.9)" : "rgba(255,236,160,0.8)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(c.x, c.y, 26 * pulse, 0, Math.PI * 2);
+      ctx.arc(c.x, c.y, 34 * pulse, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
       drawMachete(c.x, c.y, c.angle, (c.scale || 1) * pulse, true);

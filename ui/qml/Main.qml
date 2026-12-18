@@ -1,15 +1,16 @@
 // Fruit Slash on gamekit: fruit_slash_core is a gk::Host. This view draws the picture and
 // sends the pointer (the machete). Rules, record, proof of work, check and claim live in the core.
 //
-// Drag (mouse or touch) to slash. The pointer is the machete — the HTML page uses the camera
-// for the whole hand; Basecamp has no MediaPipe, so the blade follows this pointer.
-// P pauses · Esc ends an endless run (the score counts).
+// The blade follows a smoothed pointer. Drag (mouse or touch) to slash. If this Basecamp
+// build exposes a camera, C / "Use my hand" tracks the whole hand as the machete (mouse still
+// wins while you drag). P pauses · Esc ends an endless run (the score counts).
 
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Logos.Theme
 import Logos.Controls
+import "slash.js" as Slash
 
 Item {
     id: root
@@ -53,8 +54,6 @@ Item {
     property var info: null
     property var fr: null
     property int inFlight: 0
-    property real mouseX: -1
-    property real mouseY: -1
     property bool slashing: false
     property var claim: ({ state: "", result: null })
     property bool claimable: false
@@ -69,15 +68,137 @@ Item {
     readonly property bool activeNow: Qt.application.state === Qt.ApplicationActive && root.visible
     readonly property bool boardBeside: root.width >= 760
     readonly property bool postable: root.claimable && root.boardStatus.indexOf("error") !== 0
-    property real bladeAngle: -0.65
-    property real lastMx: -1
-    property real lastMy: -1
+
+    property var trail: Slash.createTrail()
+    property var euroX: Slash.createEuro(0.55, 0.05, 1)
+    property var euroY: Slash.createEuro(0.55, 0.05, 1)
+    property var euroA: Slash.createEuro(0.8, 0.05, 1)
+    property real targetX: -1
+    property real targetY: -1
+    property real targetA: -0.65
+    property real bladeX: -1
+    property real bladeY: -1
+    property real bladeA: -0.65
+    property real bladeScale: 1
+    property real lastTick: 0
+    property real lastSpeed: 0
+    property bool dragging: false
+    property string pointerFrom: "none"
+    property string camStatus: "off"
+    property string camDetail: ""
+    property bool camFailed: false
+    readonly property bool camOn: root.camStatus === "live" || root.camStatus === "nopointer" || root.camStatus === "requesting"
+
+    function resetBlade() {
+        Slash.resetEuro(root.euroX); Slash.resetEuro(root.euroY); Slash.resetEuro(root.euroA)
+        root.trail = Slash.createTrail()
+        root.targetX = -1; root.targetY = -1; root.targetA = -0.65
+        root.bladeX = -1; root.bladeY = -1; root.bladeA = -0.65
+        root.bladeScale = 1; root.lastTick = 0; root.lastSpeed = 0
+        root.dragging = false; root.slashing = false; root.pointerFrom = "none"
+    }
+
+    function setTarget(x, y, from, ang, sc) {
+        if (root.bladeX >= 0) {
+            var dx = x - root.bladeX, dy = y - root.bladeY
+            if (dx * dx + dy * dy > 9) root.targetA = Math.atan2(dy, dx)
+        }
+        if (ang !== undefined && ang !== null) root.targetA = ang
+        root.targetX = x; root.targetY = y; root.pointerFrom = from
+        if (sc) root.bladeScale = sc
+    }
+
+    function glide() {
+        var t = Date.now()
+        var dt = root.lastTick ? Math.min(0.05, (t - root.lastTick) / 1000) : 0.016
+        root.lastTick = t
+        root.applyHand()
+        if (root.targetX < 0) { Slash.pruneTrail(root.trail, t); return }
+        if (root.pointerFrom === "mouse") {
+            root.bladeX = root.targetX
+            root.bladeY = root.targetY
+            root.bladeA = Slash.filterAngle(root.euroA, root.targetA, dt)
+        } else {
+            root.bladeX = Slash.filterEuro(root.euroX, root.targetX, dt)
+            root.bladeY = Slash.filterEuro(root.euroY, root.targetY, dt)
+            root.bladeA = Slash.filterAngle(root.euroA, root.targetA, dt)
+        }
+        var cutting = root.dragging || (root.pointerFrom === "hand" && root.camStatus === "live")
+        if (cutting) {
+            root.lastSpeed = Slash.addPoint(root.trail, root.bladeX, root.bladeY, t)
+            if (root.dragging) root.slashing = true
+            else root.slashing = root.lastSpeed >= Slash.MIN_SLASH_SPEED
+        } else {
+            Slash.pruneTrail(root.trail, t)
+            root.slashing = false
+            root.lastSpeed = 0
+        }
+        board.requestPaint()
+    }
+
+    function applyHand() {
+        if (root.dragging) return
+        var it = camBox.item
+        if (!it || !it.hasPose) {
+            if (root.pointerFrom === "hand") {
+                root.pointerFrom = "none"
+                if (!root.dragging) root.slashing = false
+            }
+            root.syncCamStatus()
+            return
+        }
+        root.setTarget(it.nx * board.width, it.ny * board.height, "hand", it.angle, it.bladeScale)
+        root.syncCamStatus()
+    }
+
+    function syncCamStatus() {
+        if (root.camFailed) {
+            if (root.camStatus !== "unavailable") {
+                root.camStatus = "unavailable"
+                if (!root.camDetail) root.camDetail = "Basecamp does not expose a camera to this view. Drag the machete through fruit."
+            }
+            return
+        }
+        var it = camBox.item
+        if (!it) return
+        root.camStatus = it.camStatus
+        root.camDetail = it.camDetail
+    }
+
+    function startCamera() {
+        if (root.camFailed) return
+        if (!camBox.source || camBox.source.toString() === "") {
+            camBox.source = Qt.resolvedUrl("CameraHand.qml")
+            return
+        }
+        if (camBox.status === Loader.Error) { root.markCamFailed(); return }
+        if (camBox.item && camBox.item.start) camBox.item.start()
+    }
+
+    function stopCamera() {
+        if (camBox.item && camBox.item.stop) camBox.item.stop()
+        root.camStatus = "off"
+        if (root.pointerFrom === "hand") { root.pointerFrom = "none"; root.slashing = false }
+    }
+
+    function toggleCamera() {
+        if (root.camOn) root.stopCamera()
+        else root.startCamera()
+    }
+
+    function markCamFailed() {
+        root.camFailed = true
+        root.camStatus = "unavailable"
+        root.camDetail = "Basecamp does not expose a camera to this view. Drag the machete through fruit."
+        camBox.source = ""
+    }
 
     function startGame(endless) {
         root.forceActiveFocus()
         root.screen = "starting"; root.message = ""; root.fr = null
         root.claim = { state: "", result: null }; root.posted = { state: "", result: null }; root.paused = false
         root.endless = !!endless
+        root.resetBlade()
         callVia("newGame", [root.endless ? "{\"scored\":true}" : "{}"], function (raw) {
             var r = root.parse(raw)
             if (!r || !r.ok) { root.screen = "start"; root.message = (r && r.error) || "fruit_slash_core did not answer."; return }
@@ -150,13 +271,8 @@ Item {
 
     function pump() {
         if (root.inFlight >= 3 || !root.info) return
-        var x = root.mouseX, y = root.mouseY
+        var x = root.bladeX, y = root.bladeY
         if (x < 0) { x = board.width / 2; y = board.height / 2 }
-        if (root.lastMx >= 0) {
-            var dx = x - root.lastMx, dy = y - root.lastMy
-            if (dx * dx + dy * dy > 16) root.bladeAngle = Math.atan2(dy, dx)
-        }
-        root.lastMx = x; root.lastMy = y
         root.inFlight++
         var gid = root.info.gameId
         callVia("frame", [gid, JSON.stringify({ x: Math.round(x), y: Math.round(y), slash: root.slashing, w: Math.round(board.width), h: Math.round(board.height) })], function (raw) {
@@ -178,14 +294,25 @@ Item {
             }
         })
     }
+    Timer { interval: 16; repeat: true; running: root.playing && root.activeNow && !root.paused; onTriggered: root.glide() }
     Timer { interval: 33; repeat: true; running: root.playing && root.activeNow && !root.paused; onTriggered: root.pump() }
 
     Keys.onPressed: function (e) {
         if (e.key === Qt.Key_Escape) { if (root.paused) root.togglePause(); root.giveUp(); e.accepted = true; return }
         if (e.key === Qt.Key_P) { root.togglePause(); e.accepted = true; return }
+        if (e.key === Qt.Key_C) { root.toggleCamera(); e.accepted = true; return }
         if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && root.screen !== "play" && root.screen !== "starting" && root.screen !== "checking") {
             root.startGame(true); e.accepted = true
         }
+    }
+
+    function camHint() {
+        if (root.camStatus === "live") return "Your hand is the machete  ·  swipe through fruit"
+        if (root.camStatus === "nopointer") return "Hold up your whole hand — it is the machete"
+        if (root.camStatus === "requesting") return "Starting camera…"
+        if (root.camStatus === "error" || root.camStatus === "unavailable")
+            return root.camDetail || "Camera off — drag the machete through fruit"
+        return "Drag the machete through fruit  ·  C uses the camera if this Basecamp allows it"
     }
 
     function roundRect(ctx, x, y, w, h, r) {
@@ -198,10 +325,40 @@ Item {
         ctx.arcTo(x, y, x + w, y, rr)
         ctx.closePath()
     }
-    function drawMachete(ctx, x, y, angle) {
+    function drawTrail(ctx, now) {
+        var pts = root.trail.points
+        if (!pts || pts.length < 2) return
+        ctx.lineCap = "round"
+        ctx.lineJoin = "round"
+        for (var i = 1; i < pts.length; i++) {
+            var a = pts[i - 1], b = pts[i]
+            if (b.t - a.t > Slash.GAP_MS) continue
+            var age = 1 - (now - b.t) / Slash.TRAIL_MS
+            if (age <= 0) continue
+            var slash = Math.max(a.speed || 0, b.speed || 0) >= Slash.MIN_SLASH_SPEED
+            var width = (slash ? 8 : 3.5) + Math.min(26, (b.speed || 0) / 200) * age
+            ctx.shadowColor = slash ? "#9ad8ff" : "rgba(255,250,220,0.4)"
+            ctx.shadowBlur = slash ? 22 : 8
+            ctx.strokeStyle = "rgba(255, 252, 235, " + (0.22 + 0.75 * age) + ")"
+            ctx.lineWidth = width
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke()
+            if (slash) {
+                ctx.shadowBlur = 10
+                ctx.strokeStyle = "rgba(210, 240, 255, " + (0.55 * age) + ")"
+                ctx.lineWidth = Math.max(2, width * 0.35)
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke()
+            }
+            ctx.shadowBlur = 0
+        }
+    }
+    function drawMachete(ctx, x, y, angle, scale) {
+        var s = (scale == null ? 1 : scale) * Slash.BLADE_SCALE
         ctx.save()
         ctx.translate(x, y)
         ctx.rotate(angle)
+        ctx.scale(s, s)
+        ctx.shadowColor = "rgba(210, 235, 255, 0.85)"
+        ctx.shadowBlur = 18
         ctx.beginPath()
         ctx.moveTo(-22, -8)
         ctx.lineTo(54, -13)
@@ -211,6 +368,7 @@ Item {
         ctx.closePath()
         ctx.fillStyle = "#d7e2ef"
         ctx.fill()
+        ctx.shadowBlur = 0
         ctx.strokeStyle = "#6f7c8c"
         ctx.lineWidth = 1.4
         ctx.stroke()
@@ -276,36 +434,78 @@ Item {
             ctx.fillStyle = "#1a1230"
             ctx.fillRect(0, height * 0.78, width, height * 0.22)
             var f = root.fr
-            if (!f) return
-            var bodies = f.bodies || []
-            for (var i = 0; i < bodies.length; i++) root.drawFruit(ctx, bodies[i])
-            var p = f.pointer || {}
-            var px = (p.x !== undefined) ? p.x : (root.mouseX >= 0 ? root.mouseX : width / 2)
-            var py = (p.y !== undefined) ? p.y : (root.mouseY >= 0 ? root.mouseY : height / 2)
-            var ang = (p.heading !== undefined) ? (p.heading * Math.PI / 180) : root.bladeAngle
-            root.drawMachete(ctx, px, py, ang)
+            if (f) {
+                var bodies = f.bodies || []
+                for (var i = 0; i < bodies.length; i++) root.drawFruit(ctx, bodies[i])
+            }
+            root.drawTrail(ctx, Date.now())
+            var px = root.bladeX >= 0 ? root.bladeX : width / 2
+            var py = root.bladeY >= 0 ? root.bladeY : height / 2
+            if (root.playing || root.bladeX >= 0) {
+                ctx.save()
+                ctx.globalAlpha = 0.35
+                ctx.strokeStyle = root.pointerFrom === "hand" ? "rgba(126,224,255,0.9)" : "rgba(255,236,160,0.8)"
+                ctx.lineWidth = 2
+                ctx.beginPath(); ctx.arc(px, py, 34, 0, Math.PI * 2); ctx.stroke()
+                ctx.restore()
+                root.drawMachete(ctx, px, py, root.bladeA, root.bladeScale)
+            }
         }
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton
             onPositionChanged: function (m) {
-                root.mouseX = m.x; root.mouseY = m.y
-                if (pressed) root.slashing = true
+                if (pressed || root.camStatus !== "live") root.setTarget(m.x, m.y, "mouse")
+                if (pressed) { root.dragging = true; root.slashing = true }
             }
-            onPressed: function (m) { root.mouseX = m.x; root.mouseY = m.y; root.slashing = true; root.forceActiveFocus() }
-            onReleased: root.slashing = false
-            onExited: { if (!root.slashing) { root.mouseX = -1; root.mouseY = -1 } }
+            onPressed: function (m) {
+                root.setTarget(m.x, m.y, "mouse")
+                root.dragging = true
+                root.slashing = true
+                root.forceActiveFocus()
+            }
+            onReleased: { root.dragging = false; if (root.camStatus !== "live") root.slashing = false }
+            onExited: { if (!root.dragging && root.camStatus !== "live") { root.targetX = -1; root.pointerFrom = "none" } }
         }
         MultiPointTouchArea {
             anchors.fill: parent
             mouseEnabled: false
             maximumTouchPoints: 1
             onUpdated: function (points) {
-                if (points.length > 0) { root.mouseX = points[0].x; root.mouseY = points[0].y; root.slashing = true }
+                if (points.length > 0) {
+                    root.setTarget(points[0].x, points[0].y, "mouse")
+                    root.dragging = true
+                    root.slashing = true
+                }
             }
-            onReleased: root.slashing = false
+            onReleased: { root.dragging = false; root.slashing = false }
         }
+    }
+
+    Loader {
+        id: camBox
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: 16
+        anchors.bottomMargin: root.screen === "play" || root.screen === "over" ? 62 : 18
+        visible: status === Loader.Ready && item && item.camStatus !== "off" && item.camStatus !== "unavailable" && item.camStatus !== "error"
+        onStatusChanged: {
+            if (status === Loader.Error) root.markCamFailed()
+            else if (status === Loader.Ready && item && item.start) item.start()
+        }
+        onLoaded: if (item && item.start) item.start()
+    }
+    Connections {
+        target: camBox.item
+        function onCamStatusChanged() {
+            root.syncCamStatus()
+            if (camBox.item && camBox.item.camStatus === "unavailable") root.camFailed = true
+        }
+        function onCamDetailChanged() { root.syncCamStatus() }
+        function onHasPoseChanged() { root.applyHand() }
+        function onNxChanged() { root.applyHand() }
+        function onNyChanged() { root.applyHand() }
     }
 
     Rectangle {
@@ -340,8 +540,11 @@ Item {
     Text {
         visible: root.screen === "play"
         anchors { right: parent.right; top: parent.top; margins: 16 }
+        width: Math.min(420, parent.width - 300)
+        horizontalAlignment: Text.AlignRight
+        wrapMode: Text.Wrap
         color: root.cFaint; font.pixelSize: 12
-        text: "Drag the machete through fruit  ·  Esc " + (root.endless ? "ends the run (score counts)" : "gives up") + "  ·  P pauses"
+        text: root.camHint() + "  ·  Esc " + (root.endless ? "ends the run (score counts)" : "gives up") + "  ·  P pauses"
     }
 
     Rectangle {
@@ -377,7 +580,16 @@ Item {
                 Text {
                     Layout.fillWidth: true; color: root.cSub; font.pixelSize: 14; wrapMode: Text.Wrap
                     visible: root.screen === "start" || root.screen === "starting"
-                    text: "Your pointer is the machete. Drag through fruit to slice. Miss a fruit or hit a bomb and you lose a life. Three lives ends the run.\n\nPlay endless for the leaderboard. Or slice twenty fruits, every five a proof of work, and claim an RLN membership."
+                    text: "Your whole hand — or the mouse — is a machete. Swipe it through fruit. Miss a fruit or hit a bomb and you lose a life. Three lives ends the run.\n\nPlay endless for the leaderboard. Or slice twenty fruits, every five a proof of work, and claim an RLN membership."
+                }
+                Text {
+                    Layout.fillWidth: true; color: root.camStatus === "error" || root.camStatus === "unavailable" ? root.cBad : root.cFaint
+                    font.pixelSize: 13; wrapMode: Text.Wrap
+                    visible: (root.screen === "start" || root.screen === "starting") && root.camStatus !== "off"
+                    text: root.camStatus === "live" ? "Camera on — your hand is the machete."
+                        : root.camStatus === "nopointer" ? "Camera on — hold up your whole hand."
+                        : root.camStatus === "requesting" ? "Starting camera…"
+                        : (root.camDetail || "Camera off — drag still works.")
                 }
                 Text {
                     Layout.fillWidth: true; color: root.cSub; font.pixelSize: 14; wrapMode: Text.Wrap
@@ -455,6 +667,12 @@ Item {
                         text: root.screen === "scored" || root.screen === "over" || root.screen === "won" ? "Play endless again" : "Play"
                         enabled: root.screen !== "starting"
                         onClicked: root.startGame(true)
+                    }
+                    LogosButton {
+                        visible: root.screen === "start" || root.screen === "starting"
+                        text: root.camOn ? "Camera on — hand is machete" : "Use my hand (camera)"
+                        enabled: root.screen !== "starting" && !root.camFailed
+                        onClicked: root.toggleCamera()
                     }
                     LogosButton {
                         visible: root.screen !== "checking"

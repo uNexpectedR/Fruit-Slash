@@ -2,9 +2,9 @@
 (function (root) {
   "use strict";
 
-  var TRAIL_MS = 260;
+  var TRAIL_MS = 320;
   var GAP_MS = 140;
-  var MIN_SLASH_SPEED = 160;
+  var MIN_SLASH_SPEED = 150;
   var HAND_LANDMARKS = 21;
   var WRIST = 0;
   var FINGER_TIPS = [8, 12, 16, 20];
@@ -203,14 +203,14 @@
       scale: 1,
       normTarget: null,
       lastTick: 0,
-      fx: new OneEuro(0.55, 0.035, 1),
-      fy: new OneEuro(0.55, 0.035, 1),
-      fa: new OneEuro(0.7, 0.04, 1),
-      fs: new OneEuro(0.8, 0.02, 1),
-      nx: new OneEuro(0.7, 0.8, 1),
-      ny: new OneEuro(0.7, 0.8, 1)
+      fx: new OneEuro(0.5, 0.05, 1),
+      fy: new OneEuro(0.5, 0.05, 1),
+      fa: new OneEuro(0.65, 0.05, 1),
+      fs: new OneEuro(0.8, 0.03, 1),
+      nx: new OneEuro(0.65, 0.85, 1),
+      ny: new OneEuro(0.65, 0.85, 1)
     };
-    var INFER_MS = 45;
+    var INFER_MS = 40;
     var DETECT_W = 128;
     var DETECT_H = 96;
     var LOST_MS = 280;
