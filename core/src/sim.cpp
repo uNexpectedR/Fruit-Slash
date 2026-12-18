@@ -9,19 +9,50 @@ namespace {
 const int COS[9] = {0, 0, 724, 1024, 724, 0, -724, -1024, -724};
 const int SIN[9] = {0, -1024, -724, 0, 724, 1024, 724, 0, -724};
 
+// 256-way mouse aim. Index 0 is east, +Y is south (screen).
+const int C256[256] = {
+     1024,  1024,  1023,  1021,  1019,  1016,  1013,  1009,  1004,   999,   993,   987,   980,   972,   964,   955,
+      946,   936,   926,   915,   903,   891,   878,   865,   851,   837,   822,   807,   792,   775,   759,   742,
+      724,   706,   688,   669,   650,   630,   610,   590,   569,   548,   526,   505,   483,   460,   438,   415,
+      392,   369,   345,   321,   297,   273,   249,   224,   200,   175,   150,   125,   100,    75,    50,    25,
+        0,   -25,   -50,   -75,  -100,  -125,  -150,  -175,  -200,  -224,  -249,  -273,  -297,  -321,  -345,  -369,
+     -392,  -415,  -438,  -460,  -483,  -505,  -526,  -548,  -569,  -590,  -610,  -630,  -650,  -669,  -688,  -706,
+     -724,  -742,  -759,  -775,  -792,  -807,  -822,  -837,  -851,  -865,  -878,  -891,  -903,  -915,  -926,  -936,
+     -946,  -955,  -964,  -972,  -980,  -987,  -993,  -999, -1004, -1009, -1013, -1016, -1019, -1021, -1023, -1024,
+    -1024, -1024, -1023, -1021, -1019, -1016, -1013, -1009, -1004,  -999,  -993,  -987,  -980,  -972,  -964,  -955,
+     -946,  -936,  -926,  -915,  -903,  -891,  -878,  -865,  -851,  -837,  -822,  -807,  -792,  -775,  -759,  -742,
+     -724,  -706,  -688,  -669,  -650,  -630,  -610,  -590,  -569,  -548,  -526,  -505,  -483,  -460,  -438,  -415,
+     -392,  -369,  -345,  -321,  -297,  -273,  -249,  -224,  -200,  -175,  -150,  -125,  -100,   -75,   -50,   -25,
+        0,    25,    50,    75,   100,   125,   150,   175,   200,   224,   249,   273,   297,   321,   345,   369,
+      392,   415,   438,   460,   483,   505,   526,   548,   569,   590,   610,   630,   650,   669,   688,   706,
+      724,   742,   759,   775,   792,   807,   822,   837,   851,   865,   878,   891,   903,   915,   926,   936,
+      946,   955,   964,   972,   980,   987,   993,   999,  1004,  1009,  1013,  1016,  1019,  1021,  1023,  1024,
+};
+const int S256[256] = {
+        0,    25,    50,    75,   100,   125,   150,   175,   200,   224,   249,   273,   297,   321,   345,   369,
+      392,   415,   438,   460,   483,   505,   526,   548,   569,   590,   610,   630,   650,   669,   688,   706,
+      724,   742,   759,   775,   792,   807,   822,   837,   851,   865,   878,   891,   903,   915,   926,   936,
+      946,   955,   964,   972,   980,   987,   993,   999,  1004,  1009,  1013,  1016,  1019,  1021,  1023,  1024,
+     1024,  1024,  1023,  1021,  1019,  1016,  1013,  1009,  1004,   999,   993,   987,   980,   972,   964,   955,
+      946,   936,   926,   915,   903,   891,   878,   865,   851,   837,   822,   807,   792,   775,   759,   742,
+      724,   706,   688,   669,   650,   630,   610,   590,   569,   548,   526,   505,   483,   460,   438,   415,
+      392,   369,   345,   321,   297,   273,   249,   224,   200,   175,   150,   125,   100,    75,    50,    25,
+        0,   -25,   -50,   -75,  -100,  -125,  -150,  -175,  -200,  -224,  -249,  -273,  -297,  -321,  -345,  -369,
+     -392,  -415,  -438,  -460,  -483,  -505,  -526,  -548,  -569,  -590,  -610,  -630,  -650,  -669,  -688,  -706,
+     -724,  -742,  -759,  -775,  -792,  -807,  -822,  -837,  -851,  -865,  -878,  -891,  -903,  -915,  -926,  -936,
+     -946,  -955,  -964,  -972,  -980,  -987,  -993,  -999, -1004, -1009, -1013, -1016, -1019, -1021, -1023, -1024,
+    -1024, -1024, -1023, -1021, -1019, -1016, -1013, -1009, -1004,  -999,  -993,  -987,  -980,  -972,  -964,  -955,
+     -946,  -936,  -926,  -915,  -903,  -891,  -878,  -865,  -851,  -837,  -822,  -807,  -792,  -775,  -759,  -742,
+     -724,  -706,  -688,  -669,  -650,  -630,  -610,  -590,  -569,  -548,  -526,  -505,  -483,  -460,  -438,  -415,
+     -392,  -369,  -345,  -321,  -297,  -273,  -249,  -224,  -200,  -175,  -150,  -125,  -100,   -75,   -50,   -25,
+};
+
 const int64_t kKindR[3] = {13 * kU, 14 * kU, 15 * kU};
 const int64_t kKindHp[3] = {3, 7, 10};
 const int64_t kKindSp[3] = {96, 54, 72};
 
 int64_t clamp64(int64_t v, int64_t lo, int64_t hi) {
     return v < lo ? lo : (v > hi ? hi : v);
-}
-
-int turn8(int dir, int delta) {
-    int x = dir + delta;
-    while (x > 8) x -= 8;
-    while (x < 1) x += 8;
-    return x;
 }
 
 }  // namespace
@@ -43,6 +74,22 @@ int dir8(int64_t dx, int64_t dy) {
     if (ay * 2 < ax) return dx > 0 ? kDirE : kDirW;
     if (dx > 0) return dy < 0 ? kDirNE : kDirSE;
     return dy < 0 ? kDirNW : kDirSW;
+}
+
+int dir256(int64_t dx, int64_t dy) {
+    if (dx == 0 && dy == 0) return 0;
+    const int64_t ax = dx < 0 ? -dx : dx;
+    const int64_t ay = dy < 0 ? -dy : dy;
+    const int64_t u = ax >= ay ? ax : ay;
+    const int64_t v = ax >= ay ? ay : ax;
+    int n = 0;
+    if (u > 0) n = (int)((v * 32 + u / 2) / u);
+    if (n > 32) n = 32;
+    const int a = ax >= ay ? n : (64 - n);
+    if (dx >= 0 && dy >= 0) return a & 255;
+    if (dx < 0 && dy >= 0) return (128 - a) & 255;
+    if (dx < 0 && dy < 0) return (128 + a) & 255;
+    return (256 - a) & 255;
 }
 
 void moveDir(int64_t& x, int64_t& y, int dir, int64_t speed) {
@@ -79,9 +126,11 @@ void Sim::reset(gk::Rng* r) {
     level = 1;
     wave = 0;
     spawnIn = 24;
-    lootIn = 18;
+    lootIn = 40;
     fireIn = 6;
     dead = false;
+    for (int i = 0; i < kWeapons; i++) wepLv[i] = 0;
+    wepLv[kWepPistol] = 1;
 }
 
 int64_t Sim::nodeSpeed() const {
@@ -96,8 +145,11 @@ int64_t Sim::firePeriod() const {
     else if (me.wep == kWepDualShot) period = 26;
     else if (me.wep == kWepLaser) period = 11;
     else if (me.wep == kWepDualLaser) period = 13;
+    int lv = 1;
+    if (me.wep >= 0 && me.wep < kWeapons && wepLv[me.wep] > 0) lv = wepLv[me.wep];
     period -= up[kUpWaku] * 2;
     period -= triggerBoost;
+    period -= (lv - 1);
     if (period < 5) period = 5;
     return period;
 }
@@ -211,7 +263,7 @@ void Sim::spawnWave() {
 
 void Sim::spawnLoot() {
     if (lootIn > 0) { lootIn--; return; }
-    lootIn = 50 + rng->below(40);
+    lootIn = 100 + rng->below(80);
     Pickup* slot = nullptr;
     int live = 0;
     for (Pickup& p : pickups) {
@@ -226,18 +278,30 @@ void Sim::spawnLoot() {
     }
     Pickup& p = *slot;
     p = Pickup{};
-    p.alive = true;
     const int64_t lo = 120 * kU;
     const int64_t span = 1560 * kU;
-    int tries = 10;
+    const int64_t minD = 320 * kU;
+    const int64_t min2 = minD * minD;
+    int tries = 48;
+    bool far = false;
     do {
         p.x = lo + rng->below(span);
         p.y = lo + rng->below(span);
+        far = dist2(p.x, p.y, me.x, me.y) > min2;
+        if (far) {
+            for (const Pickup& o : pickups) {
+                if (!o.alive) continue;
+                if (&o == &p) continue;
+                if (dist2(p.x, p.y, o.x, o.y) <= (180 * kU) * (180 * kU)) { far = false; break; }
+            }
+        }
         tries--;
-    } while (tries > 0 && dist2(p.x, p.y, me.x, me.y) <= 0x4c8fff);
-    if (rng->below(100) < 72) {
+    } while (tries > 0 && !far);
+    if (!far) return;
+    p.alive = true;
+    if (rng->below(100) < 36) {
         p.kind = kPickWeapon;
-        p.id = 1 + (int)rng->below(kWeapons - 1);
+        p.id = (int)rng->below(kWeapons);
     } else {
         p.kind = kPickBoost;
         p.id = kBoostShield;
@@ -292,18 +356,18 @@ void Sim::killEnemy(Enemy& e) {
 
 void Sim::emitShot(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce,
                    int64_t speed, int64_t life, int style) {
-    if (dir <= 0 || dir >= kDirs) return;
+    const int a = dir & 255;
     Ping p;
     p.alive = true;
     p.x = x;
     p.y = y;
-    p.vx = (int64_t)COS[dir] * speed / 1024;
-    p.vy = (int64_t)SIN[dir] * speed / 1024;
+    p.vx = (int64_t)C256[a] * speed / 1024;
+    p.vy = (int64_t)S256[a] * speed / 1024;
     p.dmg = dmg;
     p.life = life;
     p.pierce = pierce;
     p.r = style == kPingLaser ? kLaserR : kPingR;
-    p.dir = dir;
+    p.dir = a;
     p.style = style;
     if ((int)pings.size() < kMaxPings) pings.push_back(p);
     else {
@@ -314,8 +378,8 @@ void Sim::emitShot(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce,
 void Sim::emitSpread(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce,
                      int64_t speed, int64_t life, int style) {
     emitShot(dir, x, y, dmg, pierce, speed, life, style);
-    emitShot(turn8(dir, -1), x, y, dmg, pierce, speed, life, style);
-    emitShot(turn8(dir, 1), x, y, dmg, pierce, speed, life, style);
+    emitShot((dir - 12) & 255, x, y, dmg, pierce, speed, life, style);
+    emitShot((dir + 12) & 255, x, y, dmg, pierce, speed, life, style);
 }
 
 void Sim::pulse(int64_t radius, int64_t dmg) {
@@ -331,11 +395,12 @@ void Sim::pulse(int64_t radius, int64_t dmg) {
 void Sim::fire() {
     if (fireIn > 0) { fireIn--; return; }
     fireIn = firePeriod();
-    int aim = me.aim;
-    if (aim == kDirStill) aim = kDirE;
+    const int aim = me.aim & 255;
     int wi = me.wep;
     if (wi < 0 || wi >= kWeapons) wi = 0;
-    int64_t dmg = kWepDmg[wi] + up[kUpWaku];
+    int lv = wepLv[wi];
+    if (lv < 1) lv = 1;
+    int64_t dmg = kWepDmg[wi] + (lv - 1) + up[kUpWaku];
     int64_t pierce = up[kUpOnion];
     int style = kPingBullet;
     int64_t speed = kPingSpeed;
@@ -350,13 +415,13 @@ void Sim::fire() {
     const bool shotgun = me.wep == kWepShotgun || me.wep == kWepDualShot || up[kUpOnion] >= 2;
     const bool dual = me.wep == kWepDualGun || me.wep == kWepDualShot || me.wep == kWepDualLaser;
     if (dual) {
-        const int left = turn8(aim, 2);
-        const int right = turn8(aim, -2);
-        const int64_t off = 11 * kU;
-        const int64_t x0 = clampW(me.x + (int64_t)COS[left] * off / 1024);
-        const int64_t y0 = clampW(me.y + (int64_t)SIN[left] * off / 1024);
-        const int64_t x1 = clampW(me.x + (int64_t)COS[right] * off / 1024);
-        const int64_t y1 = clampW(me.y + (int64_t)SIN[right] * off / 1024);
+        const int left = (aim + 64) & 255;
+        const int right = (aim + 192) & 255;
+        const int64_t off = 9 * kU;
+        const int64_t x0 = clampW(me.x + (int64_t)C256[left] * off / 1024);
+        const int64_t y0 = clampW(me.y + (int64_t)S256[left] * off / 1024);
+        const int64_t x1 = clampW(me.x + (int64_t)C256[right] * off / 1024);
+        const int64_t y1 = clampW(me.y + (int64_t)S256[right] * off / 1024);
         if (shotgun && me.wep != kWepDualLaser) {
             emitSpread(aim, x0, y0, dmg, pierce, speed, life, style);
             emitSpread(aim, x1, y1, dmg, pierce, speed, life, style);
@@ -385,7 +450,7 @@ void Sim::movePings() {
         const int64_t pr = p.r;
         for (Enemy& e : enemies) {
             if (!e.alive) continue;
-            const int64_t hitR = e.r + pr;
+            const int64_t hitR = e.r + pr + 2 * kU;
             if (dist2(p.x, p.y, e.x, e.y) <= hitR * hitR) {
                 hurtEnemy(e, p.dmg);
                 if (p.pierce > 0) p.pierce--;
@@ -418,7 +483,9 @@ void Sim::collect() {
             packetsGot++;
             int wi = me.wep;
             if (wi < 0 || wi >= kWeapons) wi = 0;
-            xp += kWepXp[wi];
+            int lv = wepLv[wi];
+            if (lv < 1) lv = 1;
+            xp += kWepXp[wi] + (lv - 1);
         }
     }
 }
@@ -446,7 +513,11 @@ void Sim::collectLoot() {
         if (dist2(p.x, p.y, me.x, me.y) > grab) continue;
         p.alive = false;
         if (p.kind == kPickWeapon) {
-            if (p.id >= 0 && p.id < kWeapons) me.wep = p.id;
+            if (p.id >= 0 && p.id < kWeapons) {
+                me.wep = p.id;
+                if (wepLv[p.id] < kWepLvMax) wepLv[p.id]++;
+                if (wepLv[p.id] < 1) wepLv[p.id] = 1;
+            }
         } else {
             applyBoost(p.id);
         }
@@ -536,7 +607,7 @@ void Sim::moveNode(int dir, bool dash) {
 
 void Sim::tick(int dir, bool dash, int pick, int aim) {
     if (dead) return;
-    if (aim >= kDirN && aim <= kDirNW) me.aim = aim;
+    me.aim = aim & 255;
     if (choosing) {
         if (pick >= 1 && pick <= nOffer) {
             applyUpgrade(offer[pick - 1]);

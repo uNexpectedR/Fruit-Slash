@@ -228,8 +228,8 @@ Item {
         readonly property int walkFw: 200
         readonly property int walkFh: 320
         readonly property int walkN: 4
-        readonly property int gunFw: 168
-        readonly property int gunFh: 96
+        readonly property int gunFw: 140
+        readonly property int gunFh: 72
         function bootArt() {
             loadImage(sprPlayer)
             loadImage(sprCop)
@@ -390,10 +390,9 @@ Item {
             function drawSprite(x, y, r, dir, moving, tick, cop, kind, aim, gun) {
                 var d = dir || 0
                 if (d < 0 || d > 8) d = 0
-                var a = (aim === undefined || aim === null) ? d : aim
-                if (a < 0 || a > 8) a = d
-                var fx = root.dirX[a] || 0, fy = root.dirY[a] || 0
-                var faceLeft = fx < 0 || (fx === 0 && (root.dirX[d] || 0) < 0)
+                var ang = cop ? Math.atan2(root.dirY[d] || 0, root.dirX[d] || 1)
+                              : Math.atan2(root.aimY - y, root.aimX - x)
+                var faceLeft = Math.cos(ang) < 0
                 var sz = bodySize(r, cop)
                 var sh = sz.sh, sw = sz.sw
                 var idle = cop ? board.sprCop : board.sprPlayer
@@ -416,23 +415,21 @@ Item {
                 if (gun >= 0 && isImageLoaded(board.sprGuns)) {
                     var cell = gunCell(gun)
                     var two = gunDual(gun)
-                    var ang = Math.atan2(fy, fx)
-                    if (fx === 0 && fy === 0) ang = faceLeft ? Math.PI : 0
                     var ca = Math.cos(ang), sa = Math.sin(ang)
-                    var hx = x + ca * r * 0.25 + (faceLeft ? -1 : 1) * sw * 0.08
-                    var hy = y - sh * 0.22
-                    var gw = Math.max(30, r * 2.6)
+                    var handY = y + destY + sh * 0.52
+                    var side = faceLeft ? -1 : 1
+                    var gw = Math.max(22, r * 1.85)
                     var gh = gw * (board.gunFh / board.gunFw)
                     var hands = two ? [-1, 1] : [0]
                     for (var hi = 0; hi < hands.length; hi++) {
-                        var off = hands[hi] * r * 0.42
-                        var px = hx - sa * off
-                        var py = hy + ca * off
+                        var spread = hands[hi] * sw * 0.14
+                        var px = x + side * sw * 0.10 + ca * r * 0.22 - sa * spread
+                        var py = handY + sa * r * 0.10 + ca * spread
                         ctx.save()
                         ctx.translate(px, py)
                         ctx.rotate(ang)
                         ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
-                                      2, -gh * 0.42, gw, gh)
+                                      -gw * 0.10, -gh * 0.58, gw, gh)
                         ctx.restore()
                     }
                 }
@@ -459,13 +456,13 @@ Item {
             for (var n = 0; n < pings.length; n++) {
                 var g = pings[n]
                 var laserShot = g[3] === 1
-                var pd = g[4] || 3
-                if (pd < 0 || pd > 8) pd = 3
+                var pang = ((g[4] || 0) & 255) * Math.PI / 128
+                var pdx = Math.cos(pang), pdy = Math.sin(pang)
                 if (laserShot) {
-                    var lx1 = g[0] - (root.dirX[pd] || 0) * 16
-                    var ly1 = g[1] - (root.dirY[pd] || 0) * 16
-                    var lx2 = g[0] + (root.dirX[pd] || 0) * 22
-                    var ly2 = g[1] + (root.dirY[pd] || 0) * 22
+                    var lx1 = g[0] - pdx * 16
+                    var ly1 = g[1] - pdy * 16
+                    var lx2 = g[0] + pdx * 22
+                    var ly2 = g[1] + pdy * 22
                     ctx.strokeStyle = "#148a9a"
                     ctx.lineWidth = 8
                     ctx.globalAlpha = 0.45
@@ -579,11 +576,12 @@ Item {
                     width: root.fr && root.fr.need ? parent.width * Math.min(1, root.fr.xp / root.fr.need) : 0 } }
             Text { color: root.cSub; font.pixelSize: 12
                 text: root.fr ? ((root.wepName[root.fr.me && root.fr.me.wep ? root.fr.me.wep : 0] || "Pistol")
+                    + " L" + ((root.fr.me && root.fr.me.wepLv) ? root.fr.me.wepLv : 1)
                     + "  ·  Packets " + root.fr.packetsGot + (root.fr.endless ? "" : " / " + root.fr.goal) + "  ·  " + root.fr.seconds + " s") : "" }
             Text { color: root.cSub; font.pixelSize: 12
                 text: root.fr && root.fr.me ? ("HP " + root.fr.me.hp + "/" + root.fr.me.maxHp + (root.fr.me.dashCd > 0 ? "  ·  dash " + root.fr.me.dashCd : "  ·  dash ready")) : "" }
             Text { color: root.fr && root.fr.me && root.fr.me.trace > 24 ? root.cTrace : root.cFaint; font.pixelSize: 12
-                text: root.fr && root.fr.me && root.fr.me.trace > 8 ? ("Trace " + Math.round(root.fr.me.trace) + " — keep moving") : "Mouse aims. Walk over the big weapon drops." }
+                text: root.fr && root.fr.me && root.fr.me.trace > 8 ? ("Trace " + Math.round(root.fr.me.trace) + " — keep moving") : "Mouse aims. Far drops. Same gun again upgrades it." }
         }
     }
     Text {
@@ -670,8 +668,8 @@ Item {
                     visible: root.screen === "start" || root.screen === "starting"
                     text: "A sunglass tactical on park grass. "
                         + "<b>WASD</b> or arrows move. <b>Mouse</b> aims and shoots. <b>Space</b> or Shift dashes.<br><br>"
-                        + "You start with a pistol in hand. Walk over <b>shotgun, machine gun, dual guns, dual shotguns, laser, dual lasers</b>. "
-                        + "Dual drops put <b>two guns</b> in your hands. A <b>shield</b> explodes around you.<br><br>"
+                        + "You start with a pistol in hand. Rare drops spawn <b>away from you</b> — shotgun, machine gun, duals, lasers. "
+                        + "Pick up the <b>same gun</b> again to level it (L1–L5). Dual drops put <b>two guns</b> in your hands. A <b>shield</b> explodes around you.<br><br>"
                         + "Score grows when you <b>hit</b> someone and when you <b>kill</b> them. Packets are XP: level up, pick <b>1 of 3</b>."
                 }
                 Text {

@@ -21,7 +21,12 @@ static void pack_roundtrip() {
     CHECK(unpackDash(packInput(3, true, 2, 7)), "dash");
     CHECK(unpackPick(packInput(3, true, 2, 7)) == 2, "pick");
     CHECK(unpackAim(packInput(3, true, 2, 7)) == 7, "aim");
-    CHECK(packInput(8, true, 3, 8) == kInputMax, "max %d", packInput(8, true, 3, 8));
+    CHECK(unpackAim(packInput(3, false, 0, 192)) == 192, "aim256");
+    CHECK(packInput(8, true, 3, 255) == kInputMax, "max %d", packInput(8, true, 3, 255));
+    CHECK(dir256(100, 0) == 0, "east %d", dir256(100, 0));
+    CHECK(dir256(0, 100) == 64, "south %d", dir256(0, 100));
+    CHECK(dir256(-100, 0) == 128, "west %d", dir256(-100, 0));
+    CHECK(dir256(0, -100) == 192, "north %d", dir256(0, -100));
 }
 
 static void still_dies() {
@@ -85,13 +90,30 @@ static void dash_iframes() {
     CHECK(dashed, "never dashed");
 }
 
+static int aimNearest(const Sim& s) {
+    int64_t bd = INT64_MAX;
+    int64_t dx = 1, dy = 0;
+    for (const Enemy& e : s.enemies) {
+        if (!e.alive) continue;
+        const int64_t d = dist2(s.me.x, s.me.y, e.x, e.y);
+        if (d < bd) {
+            bd = d;
+            dx = e.x - s.me.x;
+            dy = e.y - s.me.y;
+        }
+    }
+    return dir256(dx, dy);
+}
+
 static void hits_score() {
     Params p = Params::endlessDefaults();
     Game g(kSeed, p);
     int64_t last = 0;
     bool sawHit = false, sawKill = false;
+    const int dirs[8] = {kDirE, kDirSE, kDirS, kDirSW, kDirW, kDirNW, kDirN, kDirNE};
     for (int t = 0; t < 1800 && !g.over(); t++) {
-        const std::string e = g.step(circle(t), {});
+        const int in = packInput(dirs[(t / 12) % 8], (t % 50) == 0, 0, aimNearest(g.sim()));
+        const std::string e = g.step(in, {});
         CHECK(e.empty(), "hit-step: %s", e.c_str());
         CHECK(g.score() == g.sim().hits + g.sim().kills * kKillScore, "score drifted from hits+kills");
         CHECK(g.score() >= last, "score dropped");
@@ -125,7 +147,7 @@ static void loot_drops() {
         CHECK(g.step(circle(t), {}).empty(), "loot-step");
         for (const Pickup& pk : g.sim().pickups) {
             if (!pk.alive) continue;
-            if (pk.kind == kPickWeapon && pk.id >= 1 && pk.id < kWeapons) {
+            if (pk.kind == kPickWeapon && pk.id >= 0 && pk.id < kWeapons) {
                 sawWep = true;
                 if (pk.id == kWepDualGun || pk.id == kWepDualShot || pk.id == kWepDualLaser) sawDual = true;
                 if (pk.id == kWepLaser || pk.id == kWepDualLaser) sawLaser = true;
@@ -145,9 +167,32 @@ static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
     CHECK(spec().id == "peer-swarm", "spec id");
-    CHECK(spec().rulesVersion == 6, "rules %d", spec().rulesVersion);
+    CHECK(spec().rulesVersion == 7, "rules %d", spec().rulesVersion);
     CHECK(kWepDmg[kWepPistol] != kWepDmg[kWepLaser], "weapon damage should differ");
     CHECK(kWepXp[kWepPistol] != kWepXp[kWepDualLaser], "weapon xp should differ");
+    CHECK(kWepLvMax == 5, "gun levels");
+    CHECK(kAimWays == 256, "aim ways");
+}
+
+static void gun_levels_and_far_loot() {
+    Game g(kSeed, Params::endlessDefaults());
+    CHECK(g.sim().wepLv[kWepPistol] == 1, "pistol starts L1");
+    CHECK(g.sim().wepLv[kWepShotgun] == 0, "shotgun locked");
+    const int64_t min2 = (300LL * kU) * (300LL * kU);
+    std::vector<std::pair<int64_t, int64_t>> seen;
+    for (int t = 0; t < 2500 && !g.over(); t++) {
+        CHECK(g.step(circle(t), {}).empty(), "lv-step");
+        for (const Pickup& pk : g.sim().pickups) {
+            if (!pk.alive) continue;
+            bool old = false;
+            for (const auto& s : seen) if (s.first == pk.x && s.second == pk.y) old = true;
+            if (old) continue;
+            seen.push_back({pk.x, pk.y});
+            CHECK(dist2(pk.x, pk.y, g.sim().me.x, g.sim().me.y) > min2,
+                  "loot spawned too close");
+        }
+    }
+    CHECK(g.sim().wepLv[kWepPistol] >= 1, "pistol level held");
 }
 
 int main() {
@@ -160,6 +205,7 @@ int main() {
     groups_spawn();
     loot_drops();
     claim_params();
+    gun_levels_and_far_loot();
     if (fails) { printf("%d failed\n", fails); return 1; }
     printf("ok\n");
     return 0;

@@ -22,7 +22,7 @@ int dirFromKeys(const json& in) {
     return dir8(dx, dy);
 }
 
-int packFromView(const json& in) {
+int packFromView(const json& in, int& lastAim) {
     const int dir = dirFromKeys(in);
     const bool dash = in.contains("dash") && in["dash"].is_boolean() && in["dash"].get<bool>();
     int pick = 0;
@@ -31,14 +31,16 @@ int packFromView(const json& in) {
         if (pick < 0) pick = 0;
         if (pick > 3) pick = 3;
     }
-    int aim = 0;
+    int aim = lastAim;
     if (in.contains("aimX") && in.contains("aimY")) {
         const int64_t w = numI(in, "w", 960);
         const int64_t h = numI(in, "h", 640);
-        const int64_t ax = numI(in, "aimX", w / 2);
-        const int64_t ay = numI(in, "aimY", h / 2);
-        aim = dir8(ax - w / 2, ay - h / 2);
-        if (aim == kDirStill) aim = kDirE;
+        const int64_t dx = numI(in, "aimX", w / 2) - w / 2;
+        const int64_t dy = numI(in, "aimY", h / 2) - h / 2;
+        if (dx * dx + dy * dy >= 16) {
+            aim = dir256(dx, dy);
+            lastAim = aim;
+        }
     }
     return packInput(dir, dash, pick, aim);
 }
@@ -57,6 +59,7 @@ int64_t vr(int64_t r, int64_t w) {
 struct View {
     std::mutex m;
     int last = -1;
+    int aim = 0;
     std::string game;
 };
 
@@ -79,8 +82,8 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
     c.input = [v](const json& in) {
         if (!in.is_object() || in.empty()) return -1;
         if (in.value("giveUp", false)) return kGiveUp;
-        const int next = packFromView(in);
         std::lock_guard<std::mutex> l(v->m);
+        const int next = packFromView(in, v->aim);
         const std::string id = in.contains("gameId") && in["gameId"].is_string() ? in["gameId"].get<std::string>() : "";
         if (id != v->game) { v->game = id; v->last = -1; }
         if (next == v->last) return -1;
@@ -136,7 +139,8 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
             {"dash", s.me.dashLeft > 0}, {"dashCd", s.me.dashCd},
             {"iframes", s.me.hurt > 0 || s.me.dashLeft > 0},
             {"trace", s.me.trace}, {"moving", s.me.moving}, {"dir", s.me.dir},
-            {"aim", s.me.aim}, {"wep", s.me.wep}
+            {"aim", s.me.aim}, {"wep", s.me.wep},
+            {"wepLv", (s.me.wep >= 0 && s.me.wep < kWeapons && s.wepLv[s.me.wep] > 0) ? s.wepLv[s.me.wep] : 1}
         };
         out["enemies"] = enemies;
         out["pings"] = pings;

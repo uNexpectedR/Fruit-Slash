@@ -34,6 +34,8 @@ constexpr int kWepDualLaser = 6;
 constexpr int kWeapons = 7;
 constexpr int64_t kWepDmg[kWeapons] = {2, 1, 3, 2, 3, 4, 3};
 constexpr int64_t kWepXp[kWeapons] = {1, 1, 2, 2, 2, 2, 3};
+constexpr int kWepLvMax = 5;
+constexpr int kAimWays = 256;
 constexpr int kPingBullet = 0;
 constexpr int kPingLaser = 1;
 
@@ -57,7 +59,7 @@ constexpr int kUpMax = 8;
 constexpr int kMaxEnemies = 64;
 constexpr int kMaxPings = 72;
 constexpr int kMaxPackets = 48;
-constexpr int kMaxPickups = 12;
+constexpr int kMaxPickups = 6;
 constexpr int kTrail = 96;
 constexpr int64_t kKillScore = 8;
 
@@ -71,8 +73,8 @@ constexpr int64_t kPingSpeed = 340;
 constexpr int64_t kPingLife = 40;
 constexpr int64_t kLaserSpeed = 560;
 constexpr int64_t kLaserLife = 26;
-constexpr int64_t kPingR = 4 * kU;
-constexpr int64_t kLaserR = 3 * kU;
+constexpr int64_t kPingR = 6 * kU;
+constexpr int64_t kLaserR = 5 * kU;
 constexpr int64_t kMagnet = 90 * kU;
 constexpr int64_t kTraceMax = 80;
 constexpr int64_t kLootR = 14 * kU;
@@ -80,7 +82,7 @@ constexpr int64_t kLootR = 14 * kU;
 struct Node {
     int64_t x = kWorld / 2, y = kWorld / 2;
     int dir = kDirStill;
-    int aim = kDirE;
+    int aim = 0;
     int wep = kWepPistol;
     int64_t hp = 1, maxHp = 1;
     int64_t dashLeft = 0, dashCd = 0, hurt = 0;
@@ -149,6 +151,7 @@ struct Sim {
     int64_t wave = 0, spawnIn = 24;
     int64_t lootIn = 18;
     int64_t fireIn = 6;
+    int wepLv[kWeapons] = {};
     bool dead = false;
 
     void reset(gk::Rng* r);
@@ -186,6 +189,7 @@ private:
 };
 
 int dir8(int64_t dx, int64_t dy);
+int dir256(int64_t dx, int64_t dy);
 void moveDir(int64_t& x, int64_t& y, int dir, int64_t speed);
 int64_t dist2(int64_t ax, int64_t ay, int64_t bx, int64_t by);
 int64_t clampW(int64_t v);
