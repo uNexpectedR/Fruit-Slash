@@ -36,6 +36,7 @@ Item {
     readonly property color cTrace: "#ff6b4a"
     readonly property color cSkin: "#c9a07a"
     readonly property color cGold: "#c9a227"
+    readonly property color cHud: "#ffffff"
     readonly property var upName: ["Waku Relay", "Onion Routing", "ZK Shield", "Mesh Burst", "Bandwidth Boost"]
     readonly property var upBlurb: [
         "Shots fire faster and hit harder.",
@@ -680,7 +681,7 @@ Item {
                     }
                 }
                 Text {
-                    color: root.cFaint; font.pixelSize: 9
+                    color: root.cHud; font.pixelSize: 9
                     text: root.fr ? ((root.fr.xp || 0) + "/" + root.fr.need + "  w" + root.fr.wave) : ""
                 }
             }
@@ -708,7 +709,7 @@ Item {
                 }
                 Text {
                     visible: root.boostChips.length === 0
-                    color: root.cFaint; font.pixelSize: 10
+                    color: root.cHud; font.pixelSize: 10
                     text: "No boosts"
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -723,7 +724,7 @@ Item {
     Text {
         visible: root.screen === "play"
         anchors { left: parent.left; top: topBar.bottom; margins: 10 }
-        color: root.fr && root.fr.me && root.fr.me.trace > 24 ? root.cTrace : root.cFaint
+        color: root.fr && root.fr.me && root.fr.me.trace > 24 ? root.cTrace : root.cHud
         font.pixelSize: 12
         text: root.fr && root.fr.me && root.fr.me.trace > 8
               ? ("Trace " + Math.round(root.fr.me.trace) + " — keep moving")
@@ -733,9 +734,10 @@ Item {
                             + "  ·  " + root.fr.seconds + " s") : "")
     }
     Text {
+        id: controlsHint
         visible: root.screen === "play"
         anchors { right: parent.right; top: topBar.bottom; margins: 10 }
-        color: root.cFaint; font.pixelSize: 12
+        color: root.cHud; font.pixelSize: 12
         text: "WASD / arrows  ·  Space dash  ·  1–3 pick  ·  R restart  ·  Esc end  ·  P pause"
     }
 
@@ -780,11 +782,11 @@ Item {
                                         smooth: true
                                     }
                                 }
-                                Text { color: root.cFaint; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter; text: (index + 1) + "" }
+                                Text { color: root.cHud; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter; text: (index + 1) + "" }
                             }
                             Text { color: root.cAccent; font.pixelSize: 16; font.bold: true; wrapMode: Text.Wrap; width: parent.width
                                 text: root.upName[root.fr.offered[index]] }
-                            Text { color: root.cSub; font.pixelSize: 13; wrapMode: Text.Wrap; width: parent.width
+                            Text { color: root.cHud; font.pixelSize: 13; wrapMode: Text.Wrap; width: parent.width
                                 text: root.upBlurb[root.fr.offered[index]] }
                         }
                         MouseArea { anchors.fill: parent; onClicked: root.pick = index + 1 }
@@ -903,7 +905,7 @@ Item {
         readonly property bool compact: root.screen === "play" || !root.boardBeside
         readonly property int rows: compact ? 5 : 12
         x: compact ? parent.width - width - 14 : Math.min(parent.width - width - 20, cardBox.x + cardBox.width + 16)
-        y: compact ? parent.height - height - 16 : Math.max(20, (parent.height - height) / 2)
+        y: compact ? controlsHint.y + controlsHint.height + 8 : Math.max(20, (parent.height - height) / 2)
         width: compact ? 220 : 270; height: boardCol.implicitHeight + (compact ? 20 : 32); radius: compact ? 10 : 14
         color: root.cSurface; border.color: root.cLine; opacity: compact ? 0.92 : 1
         visible: root.scores.ok !== undefined || root.screen === "start"
@@ -912,7 +914,7 @@ Item {
             anchors { fill: parent; margins: boardPanel.compact ? 10 : 16 }
             spacing: boardPanel.compact ? 3 : 6
             Text { color: root.cText; font.pixelSize: boardPanel.compact ? 14 : 16; font.bold: true; text: "Leaderboard" }
-            Text { Layout.fillWidth: true; color: root.cFaint; font.pixelSize: 11; wrapMode: Text.Wrap
+            Text { Layout.fillWidth: true; color: boardPanel.compact ? root.cHud : root.cFaint; font.pixelSize: 11; wrapMode: Text.Wrap
                 text: (root.scores.count || 0) + " checked" }
             Repeater {
                 model: root.scores.entries || []
@@ -920,14 +922,14 @@ Item {
                     required property var modelData
                     Layout.fillWidth: true; spacing: 8
                     visible: modelData.rank <= boardPanel.rows
-                    Text { Layout.preferredWidth: 28; color: root.cFaint; font.pixelSize: 13; text: "#" + modelData.rank }
+                    Text { Layout.preferredWidth: 28; color: boardPanel.compact ? root.cHud : root.cFaint; font.pixelSize: 13; text: "#" + modelData.rank }
                     Text { Layout.preferredWidth: 52; color: modelData.mine ? root.cAccent : root.cText; font.pixelSize: 14; font.bold: true; text: modelData.score }
-                    Text { Layout.fillWidth: true; color: modelData.mine ? root.cAccent : root.cSub; font.pixelSize: 12
+                    Text { Layout.fillWidth: true; color: modelData.mine ? root.cAccent : (boardPanel.compact ? root.cHud : root.cSub); font.pixelSize: 12
                         textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1
                         text: modelData.name ? modelData.name : "anonymous" }
                 }
             }
-            Text { visible: !(root.scores.entries && root.scores.entries.length); color: root.cSub; font.pixelSize: 13; Layout.fillWidth: true; wrapMode: Text.Wrap
+            Text { visible: !(root.scores.entries && root.scores.entries.length); color: boardPanel.compact ? root.cHud : root.cSub; font.pixelSize: 13; Layout.fillWidth: true; wrapMode: Text.Wrap
                 text: "No scores yet. Land hits. Take them down." }
         }
     }
