@@ -437,33 +437,37 @@ Item {
                 if (kind === 2) return board.sprCopShieldWalk
                 return board.sprCopWalk
             }
-            function gunPitch(x, y) {
-                var dx = root.aimX - x
-                var dy = root.aimY - y
-                var adx = Math.abs(dx) < 1 ? 1 : Math.abs(dx)
-                return Math.atan2(dy, adx)
-            }
             function drawHeldGun(x, y, r, sw, destY, sh, lookLeft, gun) {
                 if (gun < 0 || !isImageLoaded(board.sprGuns)) return
                 var cell = root.gunCell(gun)
                 var two = root.gunDual(gun)
-                var pitch = gunPitch(x, y)
-                var gw = Math.max(56, r * 4)
-                var gh = gw * (board.gunFh / board.gunFw)
+                var upright = (cell === 0 || cell === 3 || cell === 6)
+                var along = Math.max(56, r * 4)
+                var thick = along * (board.gunFh / board.gunFw)
+                var gw = upright ? thick * 1.15 : along
+                var gh = upright ? along : thick
                 var handY = y + destY + sh * 0.48
                 var screenRight = x + sw * 0.26
                 var rhx = x + sw * 0.26
                 var lhx = x - sw * 0.22
                 var spots = two ? [rhx, lhx] : [screenRight]
+                var srcY = 0, srcH = board.gunFh
+                if (cell === 6) { srcH = 38 }
                 for (var hi = 0; hi < spots.length; hi++) {
                     var hx = spots[hi]
                     var hy = handY + (two && hi === 1 ? 3 : 0)
+                    var dx = root.aimX - hx
+                    var dy = root.aimY - hy
+                    var ang = Math.atan2(dy, dx)
                     ctx.save()
                     ctx.translate(hx, hy)
-                    if (!lookLeft) ctx.scale(-1, 1)
-                    ctx.rotate(pitch)
-                    ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
-                                  -gw * 0.60, -gh * 0.52, gw, gh)
+                    // Sprite barrel is up (pistol/laser pistol) or left (rifles).
+                    // Rotate so that barrel — the top/front — points at the cursor.
+                    ctx.rotate(ang + (upright ? Math.PI / 2 : Math.PI))
+                    ctx.drawImage(board.sprGuns, cell * board.gunFw, srcY, board.gunFw, srcH,
+                                  upright ? -gw * 0.38 : -gw * 0.60,
+                                  upright ? -gh * 0.90 : -gh * 0.52,
+                                  gw, gh)
                     ctx.restore()
                 }
             }
