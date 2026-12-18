@@ -62,7 +62,7 @@ Item {
         var base = cell * 140
         if (cell === 0) return { sx: base + 4, sy: 3, sw: 81, sh: 66, gx: 0.18, gy: 0.78 }
         if (cell === 1) return { sx: base + 4, sy: 3, sw: 87, sh: 66, gx: 0.38, gy: 0.62 }
-        if (cell === 2) return { sx: base + 4, sy: 19, sw: 134, sh: 33, gx: 0.36, gy: 0.82 }
+        if (cell === 2) return { sx: base + 7, sy: 14, sw: 127, sh: 46, gx: 0.16, gy: 0.80 }
         if (cell === 5) return { sx: base + 4, sy: 3, sw: 123, sh: 66, gx: 0.14, gy: 0.55 }
         if (cell === 6) return { sx: base + 6, sy: 3, sw: 65, sh: 25, gx: 0.22, gy: 0.70 }
         return { sx: base + 4, sy: 3, sw: 90, sh: 66, gx: 0.20, gy: 0.60 }
@@ -494,17 +494,17 @@ Item {
                     gh = gw * (art.sh / art.sw)
                 }
                 if (cell === 2) {
-                    // Keep the wooden forend tall enough to read, and put the hand on it.
-                    gw = Math.max(50, r * 2.8)
-                    gh = Math.max(24, r * 1.45)
+                    // Full shotgun at native aspect: stock/handle, trigger, forend, barrel.
+                    gw = Math.max(78, r * 4.8)
+                    gh = gw * (art.sh / art.sw)
                 }
                 var handY = y + destY + sh * 0.54
                 var screenRight = x + sw * 0.20
                 if (cell === 2) {
                     handY = y + destY + sh * 0.62
-                    screenRight = x + sw * 0.22
+                    screenRight = x + sw * 0.24
                 }
-                var rhx = cell === 2 ? (x + sw * 0.22) : (x + sw * 0.20)
+                var rhx = cell === 2 ? (x + sw * 0.24) : (x + sw * 0.20)
                 var lhx = x - sw * 0.20
                 var spots = two ? [rhx, lhx] : [screenRight]
                 for (var hi = 0; hi < spots.length; hi++) {
