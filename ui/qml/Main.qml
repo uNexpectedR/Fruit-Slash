@@ -56,6 +56,17 @@ Item {
         return id
     }
     function gunDual(id) { return id === 3 || id === 4 || id === 6 || id === 7 }
+    function gunArt(cell) {
+        // Tight crop of the photo in each 140x72 cell, plus where the HANDLE is
+        // inside that crop. Barrels face right. Empty padding is not drawn.
+        var base = cell * 140
+        if (cell === 0) return { sx: base + 4, sy: 3, sw: 81, sh: 66, gx: 0.18, gy: 0.78 }
+        if (cell === 1) return { sx: base + 4, sy: 3, sw: 87, sh: 66, gx: 0.38, gy: 0.62 }
+        if (cell === 2) return { sx: base + 4, sy: 19, sw: 134, sh: 33, gx: 0.16, gy: 0.55 }
+        if (cell === 5) return { sx: base + 4, sy: 3, sw: 123, sh: 66, gx: 0.14, gy: 0.55 }
+        if (cell === 6) return { sx: base + 6, sy: 3, sw: 65, sh: 25, gx: 0.22, gy: 0.70 }
+        return { sx: base + 4, sy: 3, sw: 90, sh: 66, gx: 0.20, gy: 0.60 }
+    }
     readonly property var dirX: [0, 0, 0.7, 1, 0.7, 0, -0.7, -1, -0.7]
     readonly property var dirY: [0, -1, -0.7, 0, 0.7, 1, 0.7, 0, -0.7]
 
@@ -385,14 +396,15 @@ Item {
                     if (isWepUp) lid = root.heldWep
                     var cell = root.gunCell(lid)
                     var two = root.gunDual(lid)
-                    var iw = lr * (two ? 3.2 : 4.2), ih = iw * (board.gunFh / board.gunFw)
+                    var art = root.gunArt(cell)
+                    var iw = lr * (two ? 3.2 : 4.2), ih = iw * (art.sh / art.sw)
                     if (two) {
-                        ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
+                        ctx.drawImage(board.sprGuns, art.sx, art.sy, art.sw, art.sh,
                                       lx - iw - 3, ly - ih / 2, iw, ih)
-                        ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
+                        ctx.drawImage(board.sprGuns, art.sx, art.sy, art.sw, art.sh,
                                       lx + 3, ly - ih / 2, iw, ih)
                     } else {
-                        ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
+                        ctx.drawImage(board.sprGuns, art.sx, art.sy, art.sw, art.sh,
                                       lx - iw / 2, ly - ih / 2, iw, ih)
                     }
                     ctx.font = "bold 12px sans-serif"
@@ -437,37 +449,37 @@ Item {
                 if (kind === 2) return board.sprCopShieldWalk
                 return board.sprCopWalk
             }
+            function gunPitch(x, y) {
+                var dx = root.aimX - x
+                var dy = root.aimY - y
+                var adx = Math.abs(dx) < 1 ? 1 : Math.abs(dx)
+                return Math.atan2(dy, adx)
+            }
             function drawHeldGun(x, y, r, sw, destY, sh, lookLeft, gun) {
                 if (gun < 0 || !isImageLoaded(board.sprGuns)) return
                 var cell = root.gunCell(gun)
                 var two = root.gunDual(gun)
-                var upright = (cell === 0 || cell === 3 || cell === 6)
-                var along = Math.max(56, r * 4)
-                var thick = along * (board.gunFh / board.gunFw)
-                var gw = upright ? thick * 1.15 : along
-                var gh = upright ? along : thick
-                var handY = y + destY + sh * 0.48
-                var screenRight = x + sw * 0.26
-                var rhx = x + sw * 0.26
-                var lhx = x - sw * 0.22
+                var art = root.gunArt(cell)
+                var pitch = gunPitch(x, y)
+                var gw = Math.max(36, r * 2.2)
+                if (cell === 2 || cell === 5) gw = Math.max(48, r * 3.0)
+                var gh = gw * (art.sh / art.sw)
+                var handY = y + destY + sh * 0.54
+                var screenRight = x + sw * 0.20
+                var rhx = x + sw * 0.20
+                var lhx = x - sw * 0.20
                 var spots = two ? [rhx, lhx] : [screenRight]
-                var srcY = 0, srcH = board.gunFh
-                if (cell === 6) { srcH = 38 }
                 for (var hi = 0; hi < spots.length; hi++) {
                     var hx = spots[hi]
                     var hy = handY + (two && hi === 1 ? 3 : 0)
-                    var dx = root.aimX - hx
-                    var dy = root.aimY - hy
-                    var ang = Math.atan2(dy, dx)
                     ctx.save()
                     ctx.translate(hx, hy)
-                    // Sprite barrel is up (pistol/laser pistol) or left (rifles).
-                    // Rotate so that barrel — the top/front — points at the cursor.
-                    ctx.rotate(ang + (upright ? Math.PI / 2 : Math.PI))
-                    ctx.drawImage(board.sprGuns, cell * board.gunFw, srcY, board.gunFw, srcH,
-                                  upright ? -gw * 0.38 : -gw * 0.60,
-                                  upright ? -gh * 0.90 : -gh * 0.52,
-                                  gw, gh)
+                    // Pitch only — never a 360 spin. Sheet barrels face right, so
+                    // mirror when aiming left. Stays right-side-up, seated on the handle.
+                    if (lookLeft) ctx.scale(-1, 1)
+                    ctx.rotate(pitch)
+                    ctx.drawImage(board.sprGuns, art.sx, art.sy, art.sw, art.sh,
+                                  -gw * art.gx, -gh * art.gy, gw, gh)
                     ctx.restore()
                 }
             }
@@ -713,11 +725,12 @@ Item {
                     leftPadding: 8; rightPadding: 10
                     spacing: 8
                     Item {
-                        width: 72; height: 28; anchors.verticalCenter: parent.verticalCenter; clip: true
+                        width: 70; height: 36; anchors.verticalCenter: parent.verticalCenter; clip: true
                         Image {
                             source: "sprites/guns.png"
-                            x: -root.gunCell(root.heldWep) * 72
-                            width: 504; height: 28
+                            // Sheet is 7×140. Keep aspect so the pistol is not a squashed crop.
+                            x: -root.gunCell(root.heldWep) * 70
+                            width: 490; height: 36
                             smooth: true
                         }
                     }
