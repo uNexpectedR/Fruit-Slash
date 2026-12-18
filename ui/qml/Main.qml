@@ -37,7 +37,7 @@ Item {
     readonly property color cSkin: "#c9a07a"
     readonly property color cGold: "#c9a227"
     readonly property color cHud: "#ffffff"
-    readonly property var upName: ["Waku Relay", "Onion Routing", "ZK Shield", "Mesh Burst", "Bandwidth Boost"]
+    readonly property var upName: ["Relay", "Onion Routing", "ZK Shield", "Mesh Burst", "Bandwidth Boost"]
     readonly property var upBlurb: [
         "Shots fire faster and hit harder.",
         "Shots pierce. At two stacks they split.",
@@ -47,7 +47,7 @@ Item {
     ]
     readonly property var wepName: ["Pistol", "Machine gun", "Shotgun", "Dual guns", "Dual shotguns", "Laser", "Dual lasers", "Dual MG"]
     readonly property var boostName: ["Speed", "Shield", "Dash", "Trigger"]
-    readonly property var boostShort: ["Waku", "Onion", "ZK", "Mesh", "Band"]
+    readonly property var boostShort: ["Relay", "Onion", "ZK", "Mesh", "Band"]
     function gunCell(id) {
         if (id === 3) return 0
         if (id === 4) return 2

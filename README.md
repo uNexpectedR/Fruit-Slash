@@ -9,7 +9,7 @@ A Logos-themed auto-shooter for [Logos Basecamp](https://docs.logos.co), built o
 - You start with a **pistol** that fires at the nearest cop on its own.
 - **Drops** on the map: shotgun, machine gun, dual guns, dual shotguns, laser, dual lasers. A **shield** drop heals and explodes around you.
 - **Trace** — stand still and Trace builds; the swarm speeds up.
-- **Packets** — XP. Level up pauses the run: pick **1 of 3** from Waku Relay, Onion Routing, ZK Shield, Mesh Burst, Bandwidth Boost.
+- **Packets** — XP. Level up pauses the run: pick **1 of 3** from Relay, Onion Routing, ZK Shield, Mesh Burst, Bandwidth Boost.
 - Score grows when you **hit** someone and when you **kill** them. **R** or **Enter** restarts immediately.
 
 ## Install in Basecamp

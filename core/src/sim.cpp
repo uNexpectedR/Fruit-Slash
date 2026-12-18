@@ -156,7 +156,7 @@ int64_t Sim::firePeriod() const {
     else if (me.wep == kWepDualMachine) period = 7;
     int lv = 1;
     if (me.wep >= 0 && me.wep < kWeapons && wepLv[me.wep] > 0) lv = wepLv[me.wep];
-    period -= up[kUpWaku] * 2;
+    period -= up[kUpRelay] * 2;
     period -= triggerBoost;
     period -= (lv - 1);
     if (period < 5) period = 5;
@@ -437,7 +437,7 @@ void Sim::fire() {
     if (wi < 0 || wi >= kWeapons) wi = 0;
     int lv = wepLv[wi];
     if (lv < 1) lv = 1;
-    int64_t dmg = kWepDmg[wi] + (lv - 1) + up[kUpWaku];
+    int64_t dmg = kWepDmg[wi] + (lv - 1) + up[kUpRelay];
     int64_t pierce = up[kUpOnion];
     int style = kPingBullet;
     int64_t speed = kPingSpeed;
@@ -536,7 +536,7 @@ void Sim::applyBoost(int id) {
     } else if (id == kBoostShield) {
         me.maxHp++;
         me.hp++;
-        pulse(168 * kU, 8 + up[kUpWaku]);
+        pulse(168 * kU, 8 + up[kUpRelay]);
     } else if (id == kBoostDash) {
         if (up[kUpBand] < kUpMax) up[kUpBand]++;
     } else if (id == kBoostTrigger) {

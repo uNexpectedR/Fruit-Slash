@@ -1,5 +1,5 @@
 #pragma once
-// Peer Swarm on gamekit (the Logos game SDK). A node on the grid, Waku pings, escalating
+// Peer Swarm on gamekit (the Logos game SDK). A node on the grid, pings, escalating
 // swarm. Deterministic: integers only, xoshiro128** from the game seed, 30 Hz, fixed order.
 //
 // Endless (scored): survive until a hit with no ZK Shield left; score is hits plus kills.

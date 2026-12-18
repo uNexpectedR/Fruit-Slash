@@ -73,7 +73,7 @@ inline void bumpWepLv(int& lv) {
     else if (lv < kWepLvMax) lv++;
 }
 
-constexpr int kUpWaku = 0;
+constexpr int kUpRelay = 0;
 constexpr int kUpOnion = 1;
 constexpr int kUpZk = 2;
 constexpr int kUpMesh = 3;
