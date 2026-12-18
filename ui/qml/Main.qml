@@ -262,8 +262,7 @@ Item {
         readonly property string sprGrass: Qt.resolvedUrl("sprites/grass.png").toString()
         readonly property int walkFw: 200
         readonly property int walkFh: 320
-        readonly property int walkN: 8
-        readonly property int copWalkN: 4
+        readonly property int walkN: 4
         readonly property int gunFw: 140
         readonly property int gunFh: 72
         function bootArt() {
@@ -415,8 +414,8 @@ Item {
             }
 
             function bodySize(r, cop, kind) {
-                var mul = cop ? (kind === 2 ? 4.7 : kind === 1 ? 4.5 : 4.3) : 5.6
-                var sh = cop ? Math.max(74, r * mul) : Math.max(96, r * mul)
+                var mul = cop ? (kind === 2 ? 4.6 : kind === 1 ? 4.4 : 4.2) : 5.3
+                var sh = cop ? Math.max(72, r * mul) : Math.max(90, r * mul)
                 return { sh: sh, sw: sh * (board.walkFw / board.walkFh) }
             }
             function copIdle(kind) {
@@ -434,11 +433,11 @@ Item {
                 var cell = root.gunCell(gun)
                 var two = root.gunDual(gun)
                 var ang = Math.atan2(root.aimY - y, root.aimX - x)
-                var gw = Math.max(62, r * 4.2)
+                var gw = Math.max(54, r * 3.8)
                 var gh = gw * (board.gunFh / board.gunFw)
-                var handY = y + destY + sh * 0.46
+                var handY = y + destY + sh * 0.47
                 var side = wantLeft ? -1 : 1
-                var offs = two ? [0.24, 0.06] : [0.26]
+                var offs = two ? [0.26, 0.08] : [0.28]
                 for (var hi = 0; hi < offs.length; hi++) {
                     var hx = x + side * sw * offs[hi]
                     var hy = handY + (two && hi === 1 ? 4 : 0)
@@ -460,18 +459,14 @@ Item {
                 var sh = sz.sh, sw = sz.sw
                 var idle = cop ? copIdle(kind) : board.sprPlayer
                 var walk = cop ? copWalk(kind) : board.sprPlayerWalk
-                var nfr = cop ? board.copWalkN : board.walkN
-                var fr = moving ? (Math.floor(tick / 5) % nfr) : 0
+                var fr = moving ? (Math.floor(tick / 6) % board.walkN) : 0
                 var destY = -sh + r * 0.92
                 ctx.save()
                 ctx.translate(x, y)
-                ctx.fillStyle = "rgba(6,12,4,0.55)"
-                ctx.save()
-                ctx.scale(1, 0.38)
+                ctx.fillStyle = "rgba(8,16,6,0.45)"
                 ctx.beginPath()
-                ctx.arc(0, (r * 0.88) / 0.38, sw * 0.24, 0, Math.PI * 2)
+                ctx.arc(0, r * 0.88, sw * 0.24, 0, Math.PI * 2)
                 ctx.fill()
-                ctx.restore()
                 if (!wantLeft) ctx.scale(-1, 1)
                 if (moving && isImageLoaded(walk)) {
                     ctx.drawImage(walk, fr * board.walkFw, 0, board.walkFw, board.walkFh, -sw / 2, destY, sw, sh)
