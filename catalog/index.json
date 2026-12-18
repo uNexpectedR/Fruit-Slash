@@ -1,21 +1,21 @@
 {
   "schemaVersion": 2,
   "repositoryName": "fruit-slash",
-  "generatedAt": "2026-12-18T18:11:57Z",
+  "generatedAt": "2026-12-18T18:54:00Z",
   "packages": [
     {
       "name": "fruit_slash_core",
       "versions": [
         {
-          "releasedAt": "2026-12-18T18:11:57Z",
+          "releasedAt": "2026-12-18T18:54:00Z",
           "publisherRef": "fruit_slash_core-v0.2.0",
-          "url": "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/catalog-f425/catalog/packages/fruit_slash_core-0.2.0.lgx",
+          "url": "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/darwin-arm64-f425/catalog/packages/fruit_slash_core-0.2.0.lgx",
           "urls": [
-            "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/catalog-f425/catalog/packages/fruit_slash_core-0.2.0.lgx"
+            "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/darwin-arm64-f425/catalog/packages/fruit_slash_core-0.2.0.lgx"
           ],
-          "size": 10065423,
-          "sha256": "046be3f59ea327eccb4de16c4e0b5877c5687d0afa1ce45caa94c5d2effa1c19",
-          "rootHash": "88240d3ab43c467ccfcee2f83fd54a23ce070304ae8cea165d58f1853b1e2b53",
+          "size": 16536966,
+          "sha256": "aba3107347919b20b22bbdb573c7e1ac184af8a2596f2ed217f24cb876e0ad56",
+          "rootHash": "205d3329d08d0eba36f287008e592a17226f9ac963c170779d30fd4ba4d59203",
           "manifest": {
             "author": "",
             "category": "games",
@@ -29,12 +29,14 @@
             "display_name": "Fruit Slash Core",
             "hashes": {
               "assets": "054eb1f3babbd3a118e7cb02c1d256f044db4b0ce644a7bbcb359dbbcab5eb74",
-              "root": "88240d3ab43c467ccfcee2f83fd54a23ce070304ae8cea165d58f1853b1e2b53",
-              "variants": "fe2664599f0a7d219e6422714eba0c960ee9a9ee1c1ad8240adffc114e897373",
+              "root": "205d3329d08d0eba36f287008e592a17226f9ac963c170779d30fd4ba4d59203",
+              "variants": "4a5675f0cdeaba8d32b8c28791443368817ec07d9909aa51d04adfa25153f0e8",
+              "variants/darwin-arm64": "94f79d1a057fd895ab33b598fec8f77146a14a6c47e0debbd8b122bb847a90f7",
               "variants/linux-amd64": "ccb4100d233fd62f73b7fd998a394aea320bd8a9ad667b527af348eb59708e69"
             },
             "icon": "assets/icon.png",
             "main": {
+              "darwin-arm64": "fruit_slash_core_plugin.dylib",
               "linux-amd64": "fruit_slash_core_plugin.so"
             },
             "manifestVersion": "0.7.0",
@@ -52,17 +54,17 @@
       "name": "fruit_slash",
       "versions": [
         {
-          "releasedAt": "2026-12-18T18:11:57Z",
+          "releasedAt": "2026-12-18T18:54:00Z",
           "publisherRef": "fruit_slash-v0.2.0",
-          "url": "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/catalog-f425/catalog/packages/fruit_slash-0.2.0.lgx",
+          "url": "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/darwin-arm64-f425/catalog/packages/fruit_slash-0.2.0.lgx",
           "urls": [
-            "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/catalog-f425/catalog/packages/fruit_slash-0.2.0.lgx"
+            "https://raw.githubusercontent.com/uNexpectedR/Fruit-Slash/cursor/darwin-arm64-f425/catalog/packages/fruit_slash-0.2.0.lgx"
           ],
-          "size": 19351,
-          "sha256": "0f5cd63a983d4140c59a813b4972ecedf6a1ea8e996ca49e5d9af76e2275b9c2",
-          "rootHash": "51e91adbb478a92930a3d7763c1e735547517cf21c65caf75fcfd171e440e2bf",
+          "size": 37244,
+          "sha256": "15fdde90c80ab5ff13b0438bf87a92f6d7018f26739a2f934c5b6ecbcac76283",
+          "rootHash": "a9d25d622d525f048f44cb608ff1ac2815724fce550c731ca13be11b1f52a0c2",
           "manifest": {
-            "author": "",
+            "author": "uNexpectedR",
             "category": "games",
             "dependencies": [
               "fruit_slash_core"
@@ -71,8 +73,9 @@
             "display_name": "Fruit Slash",
             "hashes": {
               "assets": "209a98d7cba5d8f90ec0c205c0bd33ac067382a60836c8b654051e262ebc20be",
-              "root": "51e91adbb478a92930a3d7763c1e735547517cf21c65caf75fcfd171e440e2bf",
-              "variants": "ead0673beb085748a5efbf84346b25436c382296f50d1a89636315124cdfcf89",
+              "root": "a9d25d622d525f048f44cb608ff1ac2815724fce550c731ca13be11b1f52a0c2",
+              "variants": "a0a2d6af70549d5c370752bcd38c00ee6fb4193e0f8b10f5a165232062951f57",
+              "variants/darwin-arm64": "25281f2e22f9ac1ed6c848e309d701e9bab94c1e2700c618d10673d16bb972bc",
               "variants/linux-amd64": "0fd44832b521c4902085e119e4c2a81329f798c6a3ee94d6253690f24ba75154"
             },
             "icon": "assets/icon.png",
