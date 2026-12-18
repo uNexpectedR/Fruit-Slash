@@ -23,7 +23,7 @@ https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/main/logos-repo.json
 
 That file is the catalog identity card ([catalogue format spec](https://github.com/logos-co/logos-modules-release-tool/blob/main/docs/catalog-format.md)). It points at `catalog/index.json`, which lists the hosted `.lgx` packages. Then open **Package Manager**, install `peer_swarm_core`, then `peer_swarm`. Confirm **Install anyway** if the packages are unsigned. The core depends on `delivery_module` ≥ 0.4.0.
 
-This catalog's current `.lgx` files are **linux-amd64** portable builds.
+This catalog's current `.lgx` files are portable **linux-amd64** and **darwin-arm64** (Apple Silicon) builds.
 
 ## Install in Basecamp (local `.lgx`)
 
