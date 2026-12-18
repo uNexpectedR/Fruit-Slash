@@ -145,6 +145,7 @@ int64_t Sim::firePeriod() const {
     else if (me.wep == kWepDualShot) period = 26;
     else if (me.wep == kWepLaser) period = 11;
     else if (me.wep == kWepDualLaser) period = 13;
+    else if (me.wep == kWepDualMachine) period = 7;
     int lv = 1;
     if (me.wep >= 0 && me.wep < kWeapons && wepLv[me.wep] > 0) lv = wepLv[me.wep];
     period -= up[kUpWaku] * 2;
@@ -310,9 +311,13 @@ void Sim::spawnLoot() {
     } while (tries > 0 && !far);
     if (!far) return;
     p.alive = true;
-    if (rng->below(100) < 36) {
+    const int roll = (int)rng->below(100);
+    if (roll < 26) {
         p.kind = kPickWeapon;
         p.id = (int)rng->below(kWeapons);
+    } else if (roll < 48) {
+        p.kind = kPickWepUp;
+        p.id = me.wep;
     } else {
         p.kind = kPickBoost;
         p.id = kBoostShield;
@@ -417,15 +422,15 @@ void Sim::fire() {
     int style = kPingBullet;
     int64_t speed = kPingSpeed;
     int64_t life = kPingLife;
-    const bool laser = me.wep == kWepLaser || me.wep == kWepDualLaser;
+    const bool laser = wepFamily(me.wep) == kWepLaser;
     if (laser) {
         style = kPingLaser;
         speed = kLaserSpeed;
         life = kLaserLife;
         if (pierce < 2) pierce = 2;
     }
-    const bool shotgun = me.wep == kWepShotgun || me.wep == kWepDualShot || up[kUpOnion] >= 2;
-    const bool dual = me.wep == kWepDualGun || me.wep == kWepDualShot || me.wep == kWepDualLaser;
+    const bool shotgun = wepFamily(me.wep) == kWepShotgun || up[kUpOnion] >= 2;
+    const bool dual = wepIsDual(me.wep);
     const int64_t fx = (int64_t)C256[aim] * kMuzzle / 1024;
     const int64_t fy = (int64_t)S256[aim] * kMuzzle / 1024;
     const bool faceRight = C256[aim] >= 0;
@@ -439,7 +444,7 @@ void Sim::fire() {
     const int64_t sx = clampW(me.x + screenRight + fx);
     const int64_t sy = clampW(me.y + kHandY + fy);
     if (dual) {
-        if (shotgun && me.wep != kWepDualLaser) {
+        if (shotgun && !laser) {
             emitSpread(aim, rx, ry, dmg, pierce, speed, life, style);
             emitSpread(aim, lx, ly, dmg, pierce, speed, life, style);
         } else {
@@ -523,18 +528,36 @@ void Sim::applyBoost(int id) {
     }
 }
 
+void Sim::applyWeapon(int id) {
+    if (id < 0 || id >= kWeapons) return;
+    bumpWepLv(wepLv[id]);
+    const int cur = me.wep;
+    if (id == cur) return;
+    if (wepFamily(id) == wepFamily(cur)) {
+        if (wepIsDual(id) && !wepIsDual(cur)) {
+            if (wepLv[id] < wepLv[cur]) wepLv[id] = wepLv[cur];
+            me.wep = id;
+        }
+        return;
+    }
+    int curLv = wepLv[cur];
+    if (curLv < 1) curLv = 1;
+    int newLv = wepLv[id];
+    if (newLv < 1) newLv = 1;
+    if (wepRank(id, newLv) >= wepRank(cur, curLv)) me.wep = id;
+}
+
 void Sim::collectLoot() {
-    const int64_t grab = (20 * kU) * (20 * kU);
+    const int64_t grab = kLootGrab * kLootGrab;
     for (Pickup& p : pickups) {
         if (!p.alive) continue;
         if (dist2(p.x, p.y, me.x, me.y) > grab) continue;
         p.alive = false;
-        if (p.kind == kPickWeapon) {
-            if (p.id >= 0 && p.id < kWeapons) {
-                me.wep = p.id;
-                if (wepLv[p.id] < kWepLvMax) wepLv[p.id]++;
-                if (wepLv[p.id] < 1) wepLv[p.id] = 1;
-            }
+        if (p.kind == kPickWeapon) applyWeapon(p.id);
+        else if (p.kind == kPickWepUp) {
+            int w = me.wep;
+            if (w < 0 || w >= kWeapons) w = 0;
+            bumpWepLv(wepLv[w]);
         } else {
             applyBoost(p.id);
         }

@@ -149,15 +149,19 @@ static void loot_drops() {
             if (!pk.alive) continue;
             if (pk.kind == kPickWeapon && pk.id >= 0 && pk.id < kWeapons) {
                 sawWep = true;
-                if (pk.id == kWepDualGun || pk.id == kWepDualShot || pk.id == kWepDualLaser) sawDual = true;
-                if (pk.id == kWepLaser || pk.id == kWepDualLaser) sawLaser = true;
+                if (wepIsDual(pk.id)) sawDual = true;
+                if (wepFamily(pk.id) == kWepLaser) sawLaser = true;
             }
+            if (pk.kind == kPickWepUp) sawWep = true;
             if (pk.kind == kPickBoost && pk.id == kBoostShield) sawShield = true;
         }
-        if (g.sim().me.wep == kWepLaser || g.sim().me.wep == kWepDualLaser) sawLaser = true;
-        if (g.sim().me.wep == kWepDualGun || g.sim().me.wep == kWepDualShot || g.sim().me.wep == kWepDualLaser) sawDual = true;
+        if (wepFamily(g.sim().me.wep) == kWepLaser) sawLaser = true;
+        if (wepIsDual(g.sim().me.wep)) sawDual = true;
     }
-    CHECK(kWeapons == 7, "weapon count %d", kWeapons);
+    CHECK(kWeapons == 8, "weapon count %d", kWeapons);
+    CHECK(wepDualId(kWepPistol) == kWepDualGun, "pistol dual");
+    CHECK(wepDualId(kWepMachine) == kWepDualMachine, "mg dual");
+    CHECK(kLootGrab > 20 * kU, "grab");
     CHECK(sawWep, "never saw a weapon drop");
     CHECK(sawShield, "never saw a shield drop");
     CHECK(sawDual || sawLaser || sawWep, "drop table empty");
@@ -167,7 +171,7 @@ static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
     CHECK(spec().id == "peer-swarm", "spec id");
-    CHECK(spec().rulesVersion == 14, "rules %d", spec().rulesVersion);
+    CHECK(spec().rulesVersion == 15, "rules %d", spec().rulesVersion);
     CHECK(Node{}.hp == 2 && Node{}.maxHp == 2, "start hp");
     CHECK(levelNeed(1) == 16, "need L1 %lld", (long long)levelNeed(1));
     CHECK(levelNeed(3) > levelNeed(1), "levels should cost more XP");

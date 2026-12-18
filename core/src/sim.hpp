@@ -31,9 +31,10 @@ constexpr int kWepDualGun = 3;
 constexpr int kWepDualShot = 4;
 constexpr int kWepLaser = 5;
 constexpr int kWepDualLaser = 6;
-constexpr int kWeapons = 7;
-constexpr int64_t kWepDmg[kWeapons] = {2, 1, 3, 2, 3, 4, 3};
-constexpr int64_t kWepXp[kWeapons] = {1, 1, 2, 2, 2, 2, 3};
+constexpr int kWepDualMachine = 7;
+constexpr int kWeapons = 8;
+constexpr int64_t kWepDmg[kWeapons] = {2, 1, 3, 2, 3, 4, 3, 1};
+constexpr int64_t kWepXp[kWeapons] = {1, 1, 2, 2, 2, 2, 3, 2};
 constexpr int kWepLvMax = 5;
 constexpr int kAimWays = 256;
 constexpr int kPingBullet = 0;
@@ -47,6 +48,37 @@ constexpr int kBoosts = 4;
 
 constexpr int kPickWeapon = 0;
 constexpr int kPickBoost = 1;
+constexpr int kPickWepUp = 2;
+
+inline bool wepIsDual(int w) {
+    return w == kWepDualGun || w == kWepDualShot || w == kWepDualLaser || w == kWepDualMachine;
+}
+inline int wepFamily(int w) {
+    if (w == kWepDualGun) return kWepPistol;
+    if (w == kWepDualMachine) return kWepMachine;
+    if (w == kWepDualShot) return kWepShotgun;
+    if (w == kWepDualLaser) return kWepLaser;
+    return w;
+}
+inline int wepDualId(int w) {
+    const int f = wepFamily(w);
+    if (f == kWepPistol) return kWepDualGun;
+    if (f == kWepMachine) return kWepDualMachine;
+    if (f == kWepShotgun) return kWepDualShot;
+    if (f == kWepLaser) return kWepDualLaser;
+    return w;
+}
+inline int64_t wepRank(int w, int lv) {
+    if (w < 0 || w >= kWeapons) w = 0;
+    if (lv < 1) lv = 1;
+    int64_t r = kWepDmg[w] * 8 + lv * 5;
+    if (wepIsDual(w)) r += 15;
+    return r;
+}
+inline void bumpWepLv(int& lv) {
+    if (lv < 1) lv = 1;
+    else if (lv < kWepLvMax) lv++;
+}
 
 constexpr int kUpWaku = 0;
 constexpr int kUpOnion = 1;
@@ -81,7 +113,8 @@ constexpr int64_t kHandLeft = 12 * kU;
 constexpr int64_t kHandY = -33 * kU;
 constexpr int64_t kMagnet = 90 * kU;
 constexpr int64_t kTraceMax = 80;
-constexpr int64_t kLootR = 14 * kU;
+constexpr int64_t kLootR = 18 * kU;
+constexpr int64_t kLootGrab = 36 * kU;
 
 inline int64_t levelNeed(int64_t lv) {
     if (lv < 1) lv = 1;
@@ -188,6 +221,7 @@ private:
     void killEnemy(Enemy& e);
     void collect();
     void collectLoot();
+    void applyWeapon(int id);
     void applyBoost(int id);
     void maybeLevel();
     void rollOffers();

@@ -45,17 +45,18 @@ Item {
         "Each shot pulses damage around you.",
         "Move quicker. Dash comes back sooner."
     ]
-    readonly property var wepName: ["Pistol", "Machine gun", "Shotgun", "Dual guns", "Dual shotguns", "Laser", "Dual lasers"]
+    readonly property var wepName: ["Pistol", "Machine gun", "Shotgun", "Dual guns", "Dual shotguns", "Laser", "Dual lasers", "Dual MG"]
     readonly property var boostName: ["Speed", "Shield", "Dash", "Trigger"]
     readonly property var boostShort: ["Waku", "Onion", "ZK", "Mesh", "Band"]
     function gunCell(id) {
         if (id === 3) return 0
         if (id === 4) return 2
         if (id === 6) return 5
-        if (id < 0 || id > 6) return 0
+        if (id === 7) return 1
+        if (id < 0 || id > 7) return 0
         return id
     }
-    function gunDual(id) { return id === 3 || id === 4 || id === 6 }
+    function gunDual(id) { return id === 3 || id === 4 || id === 6 || id === 7 }
     readonly property var dirX: [0, 0, 0.7, 1, 0.7, 0, -0.7, -1, -0.7]
     readonly property var dirY: [0, -1, -0.7, 0, 0.7, 1, 0.7, 0, -0.7]
 
@@ -375,24 +376,26 @@ Item {
                 var lx = L[0], ly = L[1] + Math.sin(tick * 0.22 + li) * 5
                 var lr = Math.max(10, L[2])
                 var isWep = L[3] === 0
+                var isWepUp = L[3] === 2
                 var lid = L[4] || 0
                 var laserDrop = isWep && (lid === 5 || lid === 6)
-                var shieldDrop = !isWep
+                var shieldDrop = L[3] === 1
                 var beat = 0.75 + 0.25 * Math.sin(tick * 0.32 + li)
                 ctx.globalAlpha = 0.38 * beat
-                ctx.fillStyle = shieldDrop ? "#ffe27a" : (laserDrop ? "#5cf0ff" : "#f0c040")
+                ctx.fillStyle = isWepUp ? "#8cff6a" : (shieldDrop ? "#ffe27a" : (laserDrop ? "#5cf0ff" : "#f0c040"))
                 ctx.beginPath(); ctx.arc(lx, ly, lr * 3.4, 0, Math.PI * 2); ctx.fill()
                 ctx.globalAlpha = 0.18
                 ctx.fillStyle = "#ffffff"
                 ctx.beginPath(); ctx.arc(lx, ly, lr * 1.8, 0, Math.PI * 2); ctx.fill()
                 ctx.globalAlpha = 1
-                ctx.strokeStyle = shieldDrop ? "#fff0a8" : (laserDrop ? "#a8f6ff" : "#ffe27a")
+                ctx.strokeStyle = isWepUp ? "#b8ff90" : (shieldDrop ? "#fff0a8" : (laserDrop ? "#a8f6ff" : "#ffe27a"))
                 ctx.lineWidth = 5
                 ctx.beginPath(); ctx.arc(lx, ly, lr * 2.2 * beat, 0, Math.PI * 2); ctx.stroke()
                 ctx.strokeStyle = "#ffffff"
                 ctx.lineWidth = 2
                 ctx.beginPath(); ctx.arc(lx, ly, lr * 2.55 * beat, 0, Math.PI * 2); ctx.stroke()
-                if (isWep && isImageLoaded(board.sprGuns)) {
+                if ((isWep || isWepUp) && isImageLoaded(board.sprGuns)) {
+                    if (isWepUp) lid = root.heldWep
                     var cell = root.gunCell(lid)
                     var two = root.gunDual(lid)
                     var iw = lr * (two ? 3.2 : 4.2), ih = iw * (board.gunFh / board.gunFw)
@@ -408,9 +411,9 @@ Item {
                     ctx.font = "bold 12px sans-serif"
                     ctx.textAlign = "center"
                     ctx.fillStyle = "#101820"
-                    ctx.fillText(root.wepName[lid] || "Gun", lx + 1, ly + ih / 2 + 16)
+                    ctx.fillText(isWepUp ? "LV+" : (root.wepName[lid] || "Gun"), lx + 1, ly + ih / 2 + 16)
                     ctx.fillStyle = "#fff6c8"
-                    ctx.fillText(root.wepName[lid] || "Gun", lx, ly + ih / 2 + 15)
+                    ctx.fillText(isWepUp ? "LV+" : (root.wepName[lid] || "Gun"), lx, ly + ih / 2 + 15)
                     ctx.textAlign = "start"
                 } else if (shieldDrop) {
                     ctx.fillStyle = "#7a5a10"
@@ -552,7 +555,7 @@ Item {
                     ctx.strokeStyle = tip
                     ctx.lineWidth = 1.8
                     ctx.stroke()
-                } else if (wep === 1) {
+                } else if (wep === 1 || wep === 7) {
                     ctx.strokeStyle = "rgba(255,120,40,0.85)"
                     ctx.lineWidth = 2.2
                     ctx.beginPath()
