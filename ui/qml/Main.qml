@@ -455,14 +455,6 @@ Item {
                 var adx = Math.abs(dx) < 1 ? 1 : Math.abs(dx)
                 return Math.atan2(dy, adx)
             }
-            function lookLeftFromAim(px, aimByte) {
-                // Face the shot, never the walk dir. Aim 0 is east/right (falsy in JS).
-                if (typeof aimByte === "number") {
-                    var a = aimByte & 255
-                    return a > 64 && a < 192
-                }
-                return root.aimX < px
-            }
             function drawHeldGun(x, y, r, sw, destY, sh, lookLeft, gun) {
                 if (gun < 0 || !isImageLoaded(board.sprGuns)) return
                 var cell = root.gunCell(gun)
@@ -480,18 +472,20 @@ Item {
                     var hy = handY + (two && hi === 1 ? 3 : 0)
                     ctx.save()
                     ctx.translate(hx, hy)
-                    // Gun sheet barrels face left. Flip when looking right so the muzzle matches aim.
-                    if (!lookLeft) ctx.scale(-1, 1)
+                    // Pitch is always computed as aiming right. Flip the canvas when
+                    // looking left so the muzzle stays on the mouse and never inverts.
+                    if (lookLeft) ctx.scale(-1, 1)
                     ctx.rotate(pitch)
                     ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
-                                  -gw * 0.88, -gh * 0.52, gw, gh)
+                                  -gw * 0.12, -gh * 0.52, gw, gh)
                     ctx.restore()
                 }
             }
             function drawSprite(x, y, r, dir, moving, tick, cop, kind, aim, gun) {
                 var d = dir || 0
                 if (d < 0 || d > 8) d = 0
-                var lookLeft = cop ? ((root.dirX[d] || 0) < 0) : lookLeftFromAim(x, aim)
+                // Player faces the mouse/shot, never WASD. Sheet faces left.
+                var lookLeft = cop ? ((root.dirX[d] || 0) < 0) : (root.aimX < x)
                 var sz = bodySize(r, cop, kind)
                 var sh = sz.sh, sw = sz.sw
                 var idle = cop ? copIdle(kind) : board.sprPlayer
@@ -507,7 +501,6 @@ Item {
                 ctx.arc(0, (r * 0.9) / 0.34, sw * 0.27, 0, Math.PI * 2)
                 ctx.fill()
                 ctx.restore()
-                // Sheet faces left. Mirror only when looking right (aim), never for WASD.
                 if (!lookLeft) ctx.scale(-1, 1)
                 if (moving && isImageLoaded(walk)) {
                     ctx.drawImage(walk, fr * board.walkFw, 0, board.walkFw, board.walkFh, -sw / 2, destY, sw, sh)

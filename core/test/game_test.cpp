@@ -167,6 +167,35 @@ static void loot_drops() {
     CHECK(sawDual || sawLaser || sawWep, "drop table empty");
 }
 
+static const Ping* firstPing(const Sim& s) {
+    for (const Ping& p : s.pings) if (p.alive) return &p;
+    return nullptr;
+}
+
+static void shots_from_barrel() {
+    Game east(kSeed, Params::endlessDefaults());
+    const Ping* pe = nullptr;
+    for (int t = 0; t < 30 && !pe; t++) {
+        CHECK(east.step(packInput(kDirStill, false, 0, 0), {}).empty(), "east-fire");
+        pe = firstPing(east.sim());
+    }
+    CHECK(pe, "no east shot");
+    const int64_t edx = pe->x - east.sim().me.x;
+    const int64_t edy = pe->y - east.sim().me.y;
+    CHECK(edx > 40 * kU, "east shot should leave the barrel, not the chest (dx=%lld)", (long long)edx);
+    CHECK(edy < 0, "barrel is above the feet (dy=%lld)", (long long)edy);
+
+    Game west(kSeed, Params::endlessDefaults());
+    const Ping* pw = nullptr;
+    for (int t = 0; t < 30 && !pw; t++) {
+        CHECK(west.step(packInput(kDirStill, false, 0, 128), {}).empty(), "west-fire");
+        pw = firstPing(west.sim());
+    }
+    CHECK(pw, "no west shot");
+    const int64_t wdx = pw->x - west.sim().me.x;
+    CHECK(wdx < -kNodeR, "west shot should leave the barrel, not the chest (dx=%lld)", (long long)wdx);
+}
+
 static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
@@ -253,6 +282,7 @@ int main() {
     loot_drops();
     claim_params();
     gun_levels_and_far_loot();
+    shots_from_barrel();
     progressive_cops_and_xp();
     if (fails) { printf("%d failed\n", fails); return 1; }
     printf("ok\n");
