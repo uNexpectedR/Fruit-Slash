@@ -407,12 +407,31 @@ Item {
                         ctx.drawImage(board.sprGuns, art.sx, art.sy, art.sw, art.sh,
                                       lx - iw / 2, ly - ih / 2, iw, ih)
                     }
-                    ctx.font = "bold 12px sans-serif"
-                    ctx.textAlign = "center"
-                    ctx.fillStyle = "#101820"
-                    ctx.fillText(isWepUp ? "LV+" : (root.wepName[lid] || "Gun"), lx + 1, ly + ih / 2 + 16)
-                    ctx.fillStyle = "#fff6c8"
-                    ctx.fillText(isWepUp ? "LV+" : (root.wepName[lid] || "Gun"), lx, ly + ih / 2 + 15)
+                    if (isWepUp) {
+                        ctx.fillStyle = "#8cff6a"
+                        ctx.beginPath(); ctx.arc(lx + iw * 0.42, ly - ih * 0.42, 11, 0, Math.PI * 2); ctx.fill()
+                        ctx.strokeStyle = "#102010"
+                        ctx.lineWidth = 2
+                        ctx.stroke()
+                        ctx.fillStyle = "#102010"
+                        ctx.font = "bold 16px sans-serif"
+                        ctx.textAlign = "center"
+                        ctx.textBaseline = "middle"
+                        ctx.fillText("+", lx + iw * 0.42, ly - ih * 0.42 + 1)
+                        ctx.textBaseline = "alphabetic"
+                        ctx.font = "bold 16px sans-serif"
+                        ctx.fillStyle = "#102010"
+                        ctx.fillText("LV+", lx + 1, ly + ih / 2 + 18)
+                        ctx.fillStyle = "#b8ff90"
+                        ctx.fillText("LV+", lx, ly + ih / 2 + 17)
+                    } else {
+                        ctx.font = "bold 12px sans-serif"
+                        ctx.textAlign = "center"
+                        ctx.fillStyle = "#101820"
+                        ctx.fillText(root.wepName[lid] || "Gun", lx + 1, ly + ih / 2 + 16)
+                        ctx.fillStyle = "#fff6c8"
+                        ctx.fillText(root.wepName[lid] || "Gun", lx, ly + ih / 2 + 15)
+                    }
                     ctx.textAlign = "start"
                 } else if (shieldDrop) {
                     ctx.fillStyle = "#7a5a10"

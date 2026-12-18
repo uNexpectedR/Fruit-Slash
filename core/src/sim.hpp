@@ -84,7 +84,7 @@ constexpr int kUpMax = 8;
 constexpr int kMaxEnemies = 64;
 constexpr int kMaxPings = 72;
 constexpr int kMaxPackets = 48;
-constexpr int kMaxPickups = 6;
+constexpr int kMaxPickups = 8;
 constexpr int kTrail = 96;
 constexpr int64_t kKillScore = 8;
 
@@ -195,6 +195,7 @@ struct Sim {
     void tick(int dir, bool dash, int pick, int aim);
     int64_t score() const { return hits + kills * kKillScore; }
     void applyWeapon(int id);
+    void spawnLoot();
 
 private:
     void moveNode(int dir, bool dash);
@@ -203,7 +204,6 @@ private:
     void spawnWave();
     void spawnGroup(int n);
     void spawnEnemyAt(int kind, int64_t x, int64_t y);
-    void spawnLoot();
     void thinkEnemies();
     void fire();
     void emitShot(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce, int64_t speed, int64_t life, int style);

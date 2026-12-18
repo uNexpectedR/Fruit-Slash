@@ -127,11 +127,18 @@ void Sim::reset(gk::Rng* r) {
     level = 1;
     wave = 0;
     spawnIn = 40;
-    lootIn = 40;
+    lootIn = 8;
     fireIn = 6;
     dead = false;
     for (int i = 0; i < kWeapons; i++) wepLv[i] = 0;
     wepLv[kWepPistol] = 1;
+    if (rng) {
+        lootIn = 0;
+        spawnLoot();
+        lootIn = 0;
+        spawnLoot();
+        lootIn = 18;
+    }
 }
 
 int64_t Sim::nodeSpeed() const {
@@ -276,7 +283,7 @@ void Sim::spawnWave() {
 
 void Sim::spawnLoot() {
     if (lootIn > 0) { lootIn--; return; }
-    lootIn = 100 + rng->below(80);
+    lootIn = 50 + rng->below(40);
     Pickup* slot = nullptr;
     int live = 0;
     for (Pickup& p : pickups) {
@@ -293,7 +300,7 @@ void Sim::spawnLoot() {
     p = Pickup{};
     const int64_t lo = 120 * kU;
     const int64_t span = 1560 * kU;
-    const int64_t minD = 320 * kU;
+    const int64_t minD = 110 * kU;
     const int64_t min2 = minD * minD;
     int tries = 48;
     bool far = false;
@@ -305,18 +312,19 @@ void Sim::spawnLoot() {
             for (const Pickup& o : pickups) {
                 if (!o.alive) continue;
                 if (&o == &p) continue;
-                if (dist2(p.x, p.y, o.x, o.y) <= (180 * kU) * (180 * kU)) { far = false; break; }
+                if (dist2(p.x, p.y, o.x, o.y) <= (140 * kU) * (140 * kU)) { far = false; break; }
             }
         }
         tries--;
     } while (tries > 0 && !far);
     if (!far) return;
     p.alive = true;
+    // 36% a gun (all 8 ids), 32% LV+ for the held gun, 32% shield.
     const int roll = (int)rng->below(100);
-    if (roll < 26) {
+    if (roll < 36) {
         p.kind = kPickWeapon;
         p.id = (int)rng->below(kWeapons);
-    } else if (roll < 48) {
+    } else if (roll < 68) {
         p.kind = kPickWepUp;
         p.id = me.wep;
     } else {

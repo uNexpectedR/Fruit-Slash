@@ -140,31 +140,42 @@ static void groups_spawn() {
 }
 
 static void loot_drops() {
-    Params p = Params::endlessDefaults();
-    Game g(kSeed, p);
-    bool sawWep = false, sawShield = false, sawDual = false, sawLaser = false;
-    for (int t = 0; t < 4000 && !g.over(); t++) {
-        CHECK(g.step(circle(t), {}).empty(), "loot-step");
-        for (const Pickup& pk : g.sim().pickups) {
+    gk::Rng rng;
+    rng.seed(kSeed);
+    Sim s;
+    s.reset(&rng);
+    bool sawWep = false, sawWepUp = false, sawShield = false, sawDual = false, sawLaser = false;
+    bool sawId[kWeapons] = {};
+    auto note = [&]() {
+        for (const Pickup& pk : s.pickups) {
             if (!pk.alive) continue;
             if (pk.kind == kPickWeapon && pk.id >= 0 && pk.id < kWeapons) {
                 sawWep = true;
+                sawId[pk.id] = true;
                 if (wepIsDual(pk.id)) sawDual = true;
                 if (wepFamily(pk.id) == kWepLaser) sawLaser = true;
             }
-            if (pk.kind == kPickWepUp) sawWep = true;
+            if (pk.kind == kPickWepUp) sawWepUp = true;
             if (pk.kind == kPickBoost && pk.id == kBoostShield) sawShield = true;
         }
-        if (wepFamily(g.sim().me.wep) == kWepLaser) sawLaser = true;
-        if (wepIsDual(g.sim().me.wep)) sawDual = true;
+    };
+    note();
+    for (int i = 0; i < 400; i++) {
+        for (Pickup& pk : s.pickups) pk.alive = false;
+        s.lootIn = 0;
+        s.spawnLoot();
+        note();
     }
     CHECK(kWeapons == 8, "weapon count %d", kWeapons);
     CHECK(wepDualId(kWepPistol) == kWepDualGun, "pistol dual");
     CHECK(wepDualId(kWepMachine) == kWepDualMachine, "mg dual");
     CHECK(kLootGrab > 20 * kU, "grab");
     CHECK(sawWep, "never saw a weapon drop");
+    CHECK(sawWepUp, "never saw a weapon-upgrade drop");
     CHECK(sawShield, "never saw a shield drop");
-    CHECK(sawDual || sawLaser || sawWep, "drop table empty");
+    CHECK(sawDual, "never saw a dual drop");
+    CHECK(sawLaser, "never saw a laser drop");
+    for (int i = 0; i < kWeapons; i++) CHECK(sawId[i], "weapon %d never dropped", i);
 }
 
 static const Ping* firstPing(const Sim& s) {
@@ -243,7 +254,7 @@ static void claim_params() {
     Params p;
     CHECK(!p.endless && p.goal == 25 && p.chunk == 5 && p.chunksNeeded() == 5, "claim defaults");
     CHECK(spec().id == "peer-swarm", "spec id");
-    CHECK(spec().rulesVersion == 18, "rules %d", spec().rulesVersion);
+    CHECK(spec().rulesVersion == 19, "rules %d", spec().rulesVersion);
     CHECK(Node{}.hp == 2 && Node{}.maxHp == 2, "start hp");
     CHECK(levelNeed(1) == 16, "need L1 %lld", (long long)levelNeed(1));
     CHECK(levelNeed(3) > levelNeed(1), "levels should cost more XP");
@@ -257,7 +268,7 @@ static void gun_levels_and_far_loot() {
     Game g(kSeed, Params::endlessDefaults());
     CHECK(g.sim().wepLv[kWepPistol] == 1, "pistol starts L1");
     CHECK(g.sim().wepLv[kWepShotgun] == 0, "shotgun locked");
-    const int64_t min2 = (300LL * kU) * (300LL * kU);
+    const int64_t min2 = (80LL * kU) * (80LL * kU);
     std::vector<std::pair<int64_t, int64_t>> seen;
     for (int t = 0; t < 2500 && !g.over(); t++) {
         CHECK(g.step(circle(t), {}).empty(), "lv-step");
@@ -271,6 +282,7 @@ static void gun_levels_and_far_loot() {
                   "loot spawned too close");
         }
     }
+    CHECK((int)seen.size() >= 2, "start-of-run loot should be on the map");
     CHECK(g.sim().wepLv[kWepPistol] >= 1, "pistol level held");
 }
 
