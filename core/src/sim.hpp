@@ -75,6 +75,7 @@ constexpr int64_t kLaserSpeed = 560;
 constexpr int64_t kLaserLife = 26;
 constexpr int64_t kPingR = 6 * kU;
 constexpr int64_t kLaserR = 5 * kU;
+constexpr int64_t kMuzzle = 36 * kU;
 constexpr int64_t kMagnet = 90 * kU;
 constexpr int64_t kTraceMax = 80;
 constexpr int64_t kLootR = 14 * kU;

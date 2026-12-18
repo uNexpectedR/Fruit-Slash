@@ -425,14 +425,16 @@ void Sim::fire() {
     }
     const bool shotgun = me.wep == kWepShotgun || me.wep == kWepDualShot || up[kUpOnion] >= 2;
     const bool dual = me.wep == kWepDualGun || me.wep == kWepDualShot || me.wep == kWepDualLaser;
+    const int64_t fx = (int64_t)C256[aim] * kMuzzle / 1024;
+    const int64_t fy = (int64_t)S256[aim] * kMuzzle / 1024;
     if (dual) {
         const int left = (aim + 64) & 255;
         const int right = (aim + 192) & 255;
-        const int64_t off = 9 * kU;
-        const int64_t x0 = clampW(me.x + (int64_t)C256[left] * off / 1024);
-        const int64_t y0 = clampW(me.y + (int64_t)S256[left] * off / 1024);
-        const int64_t x1 = clampW(me.x + (int64_t)C256[right] * off / 1024);
-        const int64_t y1 = clampW(me.y + (int64_t)S256[right] * off / 1024);
+        const int64_t off = 10 * kU;
+        const int64_t x0 = clampW(me.x + fx + (int64_t)C256[left] * off / 1024);
+        const int64_t y0 = clampW(me.y + fy + (int64_t)S256[left] * off / 1024);
+        const int64_t x1 = clampW(me.x + fx + (int64_t)C256[right] * off / 1024);
+        const int64_t y1 = clampW(me.y + fy + (int64_t)S256[right] * off / 1024);
         if (shotgun && me.wep != kWepDualLaser) {
             emitSpread(aim, x0, y0, dmg, pierce, speed, life, style);
             emitSpread(aim, x1, y1, dmg, pierce, speed, life, style);
@@ -441,9 +443,9 @@ void Sim::fire() {
             emitShot(aim, x1, y1, dmg, pierce, speed, life, style);
         }
     } else if (shotgun) {
-        emitSpread(aim, me.x, me.y, dmg, pierce, speed, life, style);
+        emitSpread(aim, clampW(me.x + fx), clampW(me.y + fy), dmg, pierce, speed, life, style);
     } else {
-        emitShot(aim, me.x, me.y, dmg, pierce, speed, life, style);
+        emitShot(aim, clampW(me.x + fx), clampW(me.y + fy), dmg, pierce, speed, life, style);
     }
     if (up[kUpMesh] > 0) pulse((88 + 18 * up[kUpMesh]) * kU, 2 + up[kUpMesh]);
 }

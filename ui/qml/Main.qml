@@ -262,7 +262,8 @@ Item {
         readonly property string sprGrass: Qt.resolvedUrl("sprites/grass.png").toString()
         readonly property int walkFw: 200
         readonly property int walkFh: 320
-        readonly property int walkN: 4
+        readonly property int walkN: 8
+        readonly property int copWalkN: 4
         readonly property int gunFw: 140
         readonly property int gunFh: 72
         function bootArt() {
@@ -414,8 +415,8 @@ Item {
             }
 
             function bodySize(r, cop, kind) {
-                var mul = cop ? (kind === 2 ? 4.6 : kind === 1 ? 4.4 : 4.2) : 5.3
-                var sh = cop ? Math.max(72, r * mul) : Math.max(90, r * mul)
+                var mul = cop ? (kind === 2 ? 4.7 : kind === 1 ? 4.5 : 4.3) : 5.6
+                var sh = cop ? Math.max(74, r * mul) : Math.max(96, r * mul)
                 return { sh: sh, sw: sh * (board.walkFw / board.walkFh) }
             }
             function copIdle(kind) {
@@ -433,11 +434,11 @@ Item {
                 var cell = root.gunCell(gun)
                 var two = root.gunDual(gun)
                 var ang = Math.atan2(root.aimY - y, root.aimX - x)
-                var gw = Math.max(54, r * 3.8)
+                var gw = Math.max(62, r * 4.2)
                 var gh = gw * (board.gunFh / board.gunFw)
-                var handY = y + destY + sh * 0.47
+                var handY = y + destY + sh * 0.46
                 var side = wantLeft ? -1 : 1
-                var offs = two ? [0.26, 0.08] : [0.28]
+                var offs = two ? [0.24, 0.06] : [0.26]
                 for (var hi = 0; hi < offs.length; hi++) {
                     var hx = x + side * sw * offs[hi]
                     var hy = handY + (two && hi === 1 ? 4 : 0)
@@ -459,14 +460,18 @@ Item {
                 var sh = sz.sh, sw = sz.sw
                 var idle = cop ? copIdle(kind) : board.sprPlayer
                 var walk = cop ? copWalk(kind) : board.sprPlayerWalk
-                var fr = moving ? (Math.floor(tick / 6) % board.walkN) : 0
+                var nfr = cop ? board.copWalkN : board.walkN
+                var fr = moving ? (Math.floor(tick / 5) % nfr) : 0
                 var destY = -sh + r * 0.92
                 ctx.save()
                 ctx.translate(x, y)
-                ctx.fillStyle = "rgba(8,16,6,0.45)"
+                ctx.fillStyle = "rgba(6,12,4,0.55)"
+                ctx.save()
+                ctx.scale(1, 0.38)
                 ctx.beginPath()
-                ctx.arc(0, r * 0.88, sw * 0.24, 0, Math.PI * 2)
+                ctx.arc(0, (r * 0.88) / 0.38, sw * 0.24, 0, Math.PI * 2)
                 ctx.fill()
+                ctx.restore()
                 if (!wantLeft) ctx.scale(-1, 1)
                 if (moving && isImageLoaded(walk)) {
                     ctx.drawImage(walk, fr * board.walkFw, 0, board.walkFw, board.walkFh, -sw / 2, destY, sw, sh)
@@ -557,21 +562,24 @@ Item {
                     ctx.globalAlpha = 1
                 }
                 drawSprite(mx, my, mr, me.dir || 0, !!me.moving, tick, false, 0, me.aim || me.dir || 0, me.wep === undefined ? 0 : me.wep)
-                var psh = bodySize(mr, false, 0).sh
-                var barW = Math.max(32, mr * 2.4)
-                var barH = 5
-                var barY = my - psh + mr * 0.2
+                var psz = bodySize(mr, false, 0)
+                var psh = psz.sh, psw = psz.sw
+                var barW = 7
+                var barH = Math.max(28, psh * 0.42)
+                var barX = mx - psw / 2 - barW - 10
+                var barY = my - barH * 0.35
                 var hp = Math.max(0, me.hp || 0)
                 var maxHp = Math.max(1, me.maxHp || 1)
                 ctx.fillStyle = "rgba(10,8,8,0.85)"
-                ctx.fillRect(mx - barW / 2 - 1, barY - 1, barW + 2, barH + 2)
+                ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2)
                 ctx.fillStyle = "#2a1212"
-                ctx.fillRect(mx - barW / 2, barY, barW, barH)
+                ctx.fillRect(barX, barY, barW, barH)
+                var filled = barH * Math.min(1, hp / maxHp)
                 ctx.fillStyle = hp / maxHp > 0.35 ? "#5fbf7f" : root.cBad
-                ctx.fillRect(mx - barW / 2, barY, barW * Math.min(1, hp / maxHp), barH)
+                ctx.fillRect(barX, barY + barH - filled, barW, filled)
                 ctx.strokeStyle = "#f4f7f6"
                 ctx.lineWidth = 1
-                ctx.strokeRect(mx - barW / 2, barY, barW, barH)
+                ctx.strokeRect(barX, barY, barW, barH)
                 if (me.trace > 0) {
                     ctx.strokeStyle = root.cTrace
                     ctx.globalAlpha = Math.min(0.8, me.trace / 80)
@@ -611,6 +619,58 @@ Item {
         RowLayout {
             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
             spacing: 12
+            Rectangle {
+                radius: 8
+                color: "#55201808"
+                border.color: "#ffe27a"
+                border.width: 1
+                Layout.preferredHeight: 50
+                Layout.preferredWidth: 210
+                implicitWidth: 210
+                implicitHeight: 50
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    leftPadding: 8; rightPadding: 10
+                    spacing: 8
+                    Item {
+                        width: 72; height: 28; anchors.verticalCenter: parent.verticalCenter; clip: true
+                        Image {
+                            source: "sprites/guns.png"
+                            x: -root.gunCell(root.heldWep) * 72
+                            width: 504; height: 28
+                            smooth: true
+                        }
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 0
+                        Text {
+                            color: "#fff6c8"; font.pixelSize: 16; font.bold: true
+                            text: root.wepName[root.heldWep] || "Pistol"
+                        }
+                        Text {
+                            color: root.cGold; font.pixelSize: 12; font.bold: true
+                            text: "Lv " + root.heldWepLv
+                        }
+                    }
+                }
+            }
+            Column {
+                spacing: 2
+                Text { color: root.cText; font.pixelSize: 10; font.bold: true
+                    text: root.fr && root.fr.me ? ("HP " + root.fr.me.hp + "/" + root.fr.me.maxHp) : "HP" }
+                Rectangle {
+                    width: 56; height: 8; radius: 3; color: "#2a1212"
+                    Rectangle {
+                        height: parent.height; radius: 3
+                        color: root.fr && root.fr.me && root.fr.me.maxHp && (root.fr.me.hp / root.fr.me.maxHp) > 0.35 ? root.cOk : root.cBad
+                        width: {
+                            if (!root.fr || !root.fr.me || !root.fr.me.maxHp) return 0
+                            return parent.width * Math.max(0, Math.min(1, root.fr.me.hp / root.fr.me.maxHp))
+                        }
+                    }
+                }
+            }
             Column {
                 spacing: 3
                 Text {
@@ -663,27 +723,6 @@ Item {
                 color: root.cText; font.pixelSize: 13
                 text: root.fr ? ("Score " + root.fr.score) : ""
             }
-            Column {
-                spacing: 2
-                Item {
-                    width: 56; height: 22; anchors.horizontalCenter: parent.horizontalCenter; clip: true
-                    Image {
-                        source: "sprites/guns.png"
-                        x: -root.gunCell(root.heldWep) * 56
-                        width: 392; height: 22
-                        smooth: true
-                    }
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    color: root.cSub; font.pixelSize: 10
-                    text: (root.wepName[root.heldWep] || "Pistol") + " L" + root.heldWepLv
-                }
-            }
-            Text {
-                color: root.cSub; font.pixelSize: 12
-                text: root.fr && root.fr.me ? ("HP " + root.fr.me.hp + "/" + root.fr.me.maxHp) : ""
-            }
         }
     }
     Text {
@@ -731,11 +770,23 @@ Item {
                     model: root.fr && root.fr.offered ? root.fr.offered.length : 0
                     delegate: Rectangle {
                         required property int index
-                        width: 200; height: 148; radius: 12
+                        width: 200; height: 176; radius: 12
                         color: root.cSurface; border.color: root.cAccent; border.width: 1
                         Column {
                             anchors.fill: parent; anchors.margins: 14; spacing: 8
-                            Text { color: root.cFaint; font.pixelSize: 12; text: (index + 1) + "" }
+                            Row {
+                                spacing: 8
+                                Item {
+                                    width: 32; height: 32; clip: true
+                                    Image {
+                                        source: "sprites/hud-icons.png"
+                                        x: -((root.fr && root.fr.offered) ? root.fr.offered[index] : 0) * 32
+                                        width: 256; height: 32
+                                        smooth: true
+                                    }
+                                }
+                                Text { color: root.cFaint; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter; text: (index + 1) + "" }
+                            }
                             Text { color: root.cAccent; font.pixelSize: 16; font.bold: true; wrapMode: Text.Wrap; width: parent.width
                                 text: root.upName[root.fr.offered[index]] }
                             Text { color: root.cSub; font.pixelSize: 13; wrapMode: Text.Wrap; width: parent.width
@@ -856,8 +907,8 @@ Item {
         id: boardPanel
         readonly property bool compact: root.screen === "play" || !root.boardBeside
         readonly property int rows: compact ? 5 : 12
-        x: compact ? parent.width - width - 16 : parent.width / 2 - 143 + cardBox.width / 2 + 16
-        y: compact ? 40 : (parent.height - height) / 2
+        x: compact ? parent.width - width - 14 : Math.min(parent.width - width - 20, cardBox.x + cardBox.width + 16)
+        y: compact ? parent.height - height - 16 : Math.max(20, (parent.height - height) / 2)
         width: compact ? 220 : 270; height: boardCol.implicitHeight + (compact ? 20 : 32); radius: compact ? 10 : 14
         color: root.cSurface; border.color: root.cLine; opacity: compact ? 0.92 : 1
         visible: root.scores.ok !== undefined || root.screen === "start"
