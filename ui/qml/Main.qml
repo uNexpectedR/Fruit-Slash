@@ -245,32 +245,11 @@ Item {
 
     Rectangle { anchors.fill: parent; color: board.visible ? root.cGrass : root.cBg }
 
-    Item {
-        id: grassClip
-        anchors.fill: parent
-        visible: board.visible
-        clip: true
-        Image {
-            property int gs: 384
-            property real wx: (root.fr && root.fr.world) ? root.fr.world.x : 0
-            property real wy: (root.fr && root.fr.world) ? root.fr.world.y : 0
-            x: ((wx % gs) + gs) % gs - gs
-            y: ((wy % gs) + gs) % gs - gs
-            width: parent.width + gs * 2
-            height: parent.height + gs * 2
-            source: "sprites/grass.png"
-            fillMode: Image.Tile
-            asynchronous: false
-            cache: true
-            smooth: true
-        }
-    }
-
     Canvas {
         id: board
         anchors.fill: parent
         visible: root.fr !== null
-        renderStrategy: Canvas.Immediate
+        renderStrategy: Canvas.Cooperative
         readonly property string sprPlayer: Qt.resolvedUrl("sprites/player.png").toString()
         readonly property string sprCop: Qt.resolvedUrl("sprites/cop.png").toString()
         readonly property string sprCopArmor: Qt.resolvedUrl("sprites/cop-armor.png").toString()
@@ -280,6 +259,7 @@ Item {
         readonly property string sprCopArmorWalk: Qt.resolvedUrl("sprites/cop-armor-walk.png").toString()
         readonly property string sprCopShieldWalk: Qt.resolvedUrl("sprites/cop-shield-walk.png").toString()
         readonly property string sprGuns: Qt.resolvedUrl("sprites/guns.png").toString()
+        readonly property string sprGrass: Qt.resolvedUrl("sprites/grass.png").toString()
         readonly property int walkFw: 200
         readonly property int walkFh: 320
         readonly property int walkN: 4
@@ -295,15 +275,31 @@ Item {
             loadImage(sprCopArmorWalk)
             loadImage(sprCopShieldWalk)
             loadImage(sprGuns)
+            loadImage(sprGrass)
         }
         Component.onCompleted: bootArt()
         onImageLoaded: requestPaint()
         onPaint: {
             var ctx = getContext("2d")
             var w = width, h = height
+            if (w < 1 || h < 1) return
+            ctx.clearRect(0, 0, w, h)
             var f = root.fr
             if (!f) return
             var world = f.world || { x: 0, y: 0, s: w, grid: 40 }
+            if (isImageLoaded(board.sprGrass)) {
+                var gs = 384
+                var gx0 = world.x % gs; if (gx0 > 0) gx0 -= gs
+                var gy0 = world.y % gs; if (gy0 > 0) gy0 -= gs
+                for (var gy = gy0; gy <= h; gy += gs) {
+                    for (var gx = gx0; gx <= w; gx += gs) {
+                        ctx.drawImage(board.sprGrass, gx, gy, gs, gs)
+                    }
+                }
+            } else {
+                ctx.fillStyle = root.cGrass
+                ctx.fillRect(0, 0, w, h)
+            }
             var wx = world.x, wy = world.y, ws = world.s
             var hedge = Math.max(16, ws * 0.01)
             ctx.fillStyle = "#163a18"
