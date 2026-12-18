@@ -94,7 +94,6 @@ Item {
     property bool endless: true
     readonly property bool playing: root.screen === "play" || root.screen === "checking"
     readonly property bool activeNow: Qt.application.state === Qt.ApplicationActive && root.visible
-    readonly property bool boardBeside: root.width >= 760
     readonly property real xpFrac: {
         if (!root.fr || !root.fr.need) return 0
         var x = root.fr.xp || 0
@@ -869,43 +868,125 @@ Item {
         }
     }
 
+    Image {
+        visible: root.screen === "start" || root.screen === "starting"
+        anchors.fill: parent
+        source: "sprites/grass.png"
+        fillMode: Image.Tile
+    }
+
     Rectangle {
         visible: root.screen !== "play"
         anchors.fill: parent
-        color: root.screen === "start" || root.screen === "starting" ? root.cBg : "#a0081018"
+        color: root.screen === "start" || root.screen === "starting" ? "#99081018" : "#a0081018"
         Rectangle {
             id: cardBox
+            readonly property bool titleScreen: root.screen === "start" || root.screen === "starting"
             anchors.centerIn: parent
-            anchors.horizontalCenterOffset: root.boardBeside ? -143 : 0
-            width: Math.min(560, parent.width - 48 - (root.boardBeside ? 286 : 0)); height: card.implicitHeight + 48; radius: 14
-            color: root.cSurface; border.color: root.cLine
+            width: Math.min(cardBox.titleScreen ? 720 : 520, parent.width - 40)
+            height: card.implicitHeight + 48; radius: 16
+            color: root.cSurface
+            border.color: cardBox.titleScreen ? root.cGold : root.cLine
+            border.width: cardBox.titleScreen ? 2 : 1
             ColumnLayout {
                 id: card
                 anchors { fill: parent; margins: 24 }
                 spacing: 14
-                Image {
-                    visible: root.screen === "start" || root.screen === "starting"
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 110
-                    Layout.preferredHeight: 176
-                    source: "sprites/player.png"
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 22
+                    visible: cardBox.titleScreen
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Image {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: 78
+                            Layout.preferredHeight: 124
+                            source: "sprites/player.png"
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            color: root.cGold
+                            font.pixelSize: 32
+                            font.bold: true
+                            horizontalAlignment: Text.AlignHCenter
+                            text: "Peer Swarm"
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            color: root.cHud
+                            font.pixelSize: 14
+                            wrapMode: Text.Wrap
+                            textFormat: Text.StyledText
+                            horizontalAlignment: Text.AlignHCenter
+                            text: "Sunglass tactical on park grass.<br>"
+                                + "<b>WASD</b> move · <b>Mouse</b> aim · <b>Space</b> dash.<br>"
+                                + "Pick up the same gun or an <b>LV+</b> to upgrade. Duals fill both hands. Hits and kills score."
+                        }
+                    }
+                    Rectangle {
+                        visible: root.width >= 620
+                        Layout.preferredWidth: 1
+                        Layout.preferredHeight: 220
+                        color: root.cLine
+                    }
+                    ColumnLayout {
+                        visible: root.width >= 620
+                        Layout.preferredWidth: 240
+                        Layout.maximumWidth: 260
+                        spacing: 6
+                        Text { color: root.cText; font.pixelSize: 16; font.bold: true; text: "Leaderboard" }
+                        Text {
+                            Layout.fillWidth: true
+                            color: root.cFaint
+                            font.pixelSize: 11
+                            text: (root.scores.count || 0) + " checked"
+                        }
+                        Repeater {
+                            model: root.scores.entries || []
+                            delegate: RowLayout {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                spacing: 8
+                                visible: modelData.rank <= 8
+                                Text { Layout.preferredWidth: 28; color: root.cFaint; font.pixelSize: 13; text: "#" + modelData.rank }
+                                Text { Layout.preferredWidth: 52; color: modelData.mine ? root.cAccent : root.cText; font.pixelSize: 14; font.bold: true; text: modelData.score }
+                                Text {
+                                    Layout.fillWidth: true
+                                    color: modelData.mine ? root.cAccent : root.cSub
+                                    font.pixelSize: 12
+                                    textFormat: Text.PlainText
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                    text: modelData.name ? modelData.name : "anonymous"
+                                }
+                            }
+                        }
+                        Text {
+                            visible: !(root.scores.entries && root.scores.entries.length)
+                            color: root.cSub
+                            font.pixelSize: 13
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            text: "No scores yet. Land hits. Take them down."
+                        }
+                    }
                 }
-                Text { Layout.fillWidth: true; color: root.cText; font.pixelSize: 26; font.bold: true; wrapMode: Text.Wrap
+                Text {
+                    visible: !cardBox.titleScreen
+                    Layout.fillWidth: true
+                    color: root.cText
+                    font.pixelSize: 26
+                    font.bold: true
+                    wrapMode: Text.Wrap
                     text: root.screen === "scored" ? ("Score " + (root.fr ? root.fr.score : ""))
                         : root.screen === "won" ? "You got away."
                         : root.screen === "over" ? "Busted"
                         : root.screen === "checking" ? "Checking your run…"
-                        : "Peer Swarm" }
-                Text {
-                    Layout.fillWidth: true; color: root.cSub; font.pixelSize: 14; wrapMode: Text.Wrap; textFormat: Text.StyledText
-                    visible: root.screen === "start" || root.screen === "starting"
-                    text: "A sunglass tactical on park grass. "
-                        + "<b>WASD</b> or arrows move. <b>Mouse</b> aims and shoots. <b>Space</b> or Shift dashes.<br><br>"
-                        + "You start with a pistol in hand. Rare drops spawn <b>away from you</b> — shotgun, machine gun, duals, lasers. "
-                        + "Pick up the <b>same gun</b> again to level it (L1–L5). Dual drops put <b>two guns</b> in your hands. A <b>shield</b> explodes around you.<br><br>"
-                        + "Score grows when you <b>hit</b> someone and when you <b>kill</b> them. Packets are XP. Cops start in uniform, then <b>body armor</b>, then <b>riot shields</b>."
+                        : "Peer Swarm"
                 }
                 Text {
                     Layout.fillWidth: true; color: root.cSub; font.pixelSize: 14; wrapMode: Text.Wrap
@@ -948,6 +1029,7 @@ Item {
                 }
                 Flow {
                     Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignHCenter
                     spacing: 10
                     LogosButton {
                         visible: root.screen === "scored" && (root.posted.state === "" || root.posted.state === "failed")
@@ -975,34 +1057,36 @@ Item {
 
     Rectangle {
         id: boardPanel
-        readonly property bool compact: root.screen === "play" || !root.boardBeside
-        readonly property int rows: compact ? 5 : 12
-        x: compact ? parent.width - width - 14 : Math.min(parent.width - width - 20, cardBox.x + cardBox.width + 16)
-        y: compact ? controlsHint.y + controlsHint.height + 8 : Math.max(20, (parent.height - height) / 2)
-        width: compact ? 220 : 270; height: boardCol.implicitHeight + (compact ? 20 : 32); radius: compact ? 10 : 14
-        color: root.cSurface; border.color: root.cLine; opacity: compact ? 0.92 : 1
-        visible: root.scores.ok !== undefined || root.screen === "start"
+        x: parent.width - width - 14
+        y: controlsHint.y + controlsHint.height + 8
+        width: 220
+        height: boardCol.implicitHeight + 20
+        radius: 10
+        color: root.cSurface
+        border.color: root.cLine
+        opacity: 0.92
+        visible: root.screen === "play"
         ColumnLayout {
             id: boardCol
-            anchors { fill: parent; margins: boardPanel.compact ? 10 : 16 }
-            spacing: boardPanel.compact ? 3 : 6
-            Text { color: root.cText; font.pixelSize: boardPanel.compact ? 14 : 16; font.bold: true; text: "Leaderboard" }
-            Text { Layout.fillWidth: true; color: boardPanel.compact ? root.cHud : root.cFaint; font.pixelSize: 11; wrapMode: Text.Wrap
+            anchors { fill: parent; margins: 10 }
+            spacing: 3
+            Text { color: root.cText; font.pixelSize: 14; font.bold: true; text: "Leaderboard" }
+            Text { Layout.fillWidth: true; color: root.cHud; font.pixelSize: 11; wrapMode: Text.Wrap
                 text: (root.scores.count || 0) + " checked" }
             Repeater {
                 model: root.scores.entries || []
                 delegate: RowLayout {
                     required property var modelData
                     Layout.fillWidth: true; spacing: 8
-                    visible: modelData.rank <= boardPanel.rows
-                    Text { Layout.preferredWidth: 28; color: boardPanel.compact ? root.cHud : root.cFaint; font.pixelSize: 13; text: "#" + modelData.rank }
+                    visible: modelData.rank <= 5
+                    Text { Layout.preferredWidth: 28; color: root.cHud; font.pixelSize: 13; text: "#" + modelData.rank }
                     Text { Layout.preferredWidth: 52; color: modelData.mine ? root.cAccent : root.cText; font.pixelSize: 14; font.bold: true; text: modelData.score }
-                    Text { Layout.fillWidth: true; color: modelData.mine ? root.cAccent : (boardPanel.compact ? root.cHud : root.cSub); font.pixelSize: 12
+                    Text { Layout.fillWidth: true; color: modelData.mine ? root.cAccent : root.cHud; font.pixelSize: 12
                         textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1
                         text: modelData.name ? modelData.name : "anonymous" }
                 }
             }
-            Text { visible: !(root.scores.entries && root.scores.entries.length); color: boardPanel.compact ? root.cHud : root.cSub; font.pixelSize: 13; Layout.fillWidth: true; wrapMode: Text.Wrap
+            Text { visible: !(root.scores.entries && root.scores.entries.length); color: root.cHud; font.pixelSize: 13; Layout.fillWidth: true; wrapMode: Text.Wrap
                 text: "No scores yet. Land hits. Take them down." }
         }
     }
