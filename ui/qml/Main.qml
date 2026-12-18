@@ -462,21 +462,21 @@ Item {
                 var pitch = gunPitch(x, y)
                 var gw = Math.max(56, r * 4)
                 var gh = gw * (board.gunFh / board.gunFw)
-                var handY = y + destY + sh * 0.47
-                var screenRight = x + sw * 0.22
-                var rhx = x + (lookLeft ? 1 : -1) * sw * 0.22
-                var lhx = x + (lookLeft ? -1 : 1) * sw * 0.20
-                var spots = two ? [rhx, lhx] : [screenRight]
+                var handY = y + destY + sh * 0.48
+                // Pistol pixels sit in the left ~60% of each 140px cell; grip is at 0.60.
+                var aimHand = x + (lookLeft ? -1 : 1) * sw * 0.18
+                var rhx = x + (lookLeft ? -1 : 1) * sw * 0.18
+                var lhx = x + (lookLeft ? 1 : -1) * sw * 0.16
+                var spots = two ? [rhx, lhx] : [aimHand]
                 for (var hi = 0; hi < spots.length; hi++) {
                     var hx = spots[hi]
                     var hy = handY + (two && hi === 1 ? 3 : 0)
                     ctx.save()
                     ctx.translate(hx, hy)
-                    // Grip at the hand. Pitch as if aiming right; flip when the mouse is left.
-                    if (lookLeft) ctx.scale(-1, 1)
+                    if (!lookLeft) ctx.scale(-1, 1)
                     ctx.rotate(pitch)
                     ctx.drawImage(board.sprGuns, cell * board.gunFw, 0, board.gunFw, board.gunFh,
-                                  -gw * 0.12, -gh * 0.52, gw, gh)
+                                  -gw * 0.60, -gh * 0.52, gw, gh)
                     ctx.restore()
                 }
             }

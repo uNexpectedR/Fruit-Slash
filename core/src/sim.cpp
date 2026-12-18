@@ -434,14 +434,13 @@ void Sim::fire() {
     const int64_t fx = (int64_t)C256[aim] * kMuzzle / 1024;
     const int64_t fy = (int64_t)S256[aim] * kMuzzle / 1024;
     const bool faceRight = C256[aim] >= 0;
-    const int64_t rhx = faceRight ? -kHandRight : kHandRight;
-    const int64_t lhx = faceRight ? kHandLeft : -kHandLeft;
-    const int64_t screenRight = kHandRight;
-    const int64_t rx = clampW(me.x + rhx + fx);
+    const int64_t aimHand = faceRight ? kHandRight : -kHandRight;
+    const int64_t otherHand = faceRight ? -kHandLeft : kHandLeft;
+    const int64_t rx = clampW(me.x + aimHand + fx);
     const int64_t ry = clampW(me.y + kHandY + fy);
-    const int64_t lx = clampW(me.x + lhx + fx);
+    const int64_t lx = clampW(me.x + otherHand + fx);
     const int64_t ly = clampW(me.y + kHandY + fy);
-    const int64_t sx = clampW(me.x + screenRight + fx);
+    const int64_t sx = clampW(me.x + aimHand + fx);
     const int64_t sy = clampW(me.y + kHandY + fy);
     if (dual) {
         if (shotgun && !laser) {
