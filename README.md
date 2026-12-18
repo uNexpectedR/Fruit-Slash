@@ -1,6 +1,6 @@
 # Fruit Slash
 
-Webcam fruit-slicing canvas game. Point with your index finger, or drag the mouse.
+Webcam fruit-slicing canvas game. Your whole hand is a machete, or drag the mouse.
 
 Endless: miss a fruit and you lose a life. Three lives ends the run. Bombs cost a life too.
 

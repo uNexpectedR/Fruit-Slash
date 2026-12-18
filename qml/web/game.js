@@ -486,46 +486,86 @@
       ctx.restore();
     }
 
+    function drawMachete(x, y, angle, scale, glow) {
+      var s = scale == null ? 1 : scale;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle == null ? -0.65 : angle);
+      ctx.scale(s, s);
+      if (glow) {
+        ctx.shadowColor = "rgba(210, 235, 255, 0.85)";
+        ctx.shadowBlur = 18;
+      }
+      ctx.beginPath();
+      ctx.moveTo(-22, -8);
+      ctx.lineTo(54, -13);
+      ctx.lineTo(78, -2);
+      ctx.quadraticCurveTo(80, 4, 62, 14);
+      ctx.quadraticCurveTo(18, 18, -22, 9);
+      ctx.closePath();
+      ctx.fillStyle = "#d7e2ef";
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#6f7c8c";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-18, -5);
+      ctx.lineTo(56, -10);
+      ctx.strokeStyle = "rgba(255,255,255,0.78)";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-20, 7);
+      ctx.quadraticCurveTo(20, 14, 60, 10);
+      ctx.strokeStyle = "rgba(90, 104, 120, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = "#4a2a14";
+      roundRect(ctx, -58, -9, 38, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = "#7a4a24";
+      roundRect(ctx, -54, -6, 30, 12, 3);
+      ctx.fill();
+      ctx.fillStyle = "#c9a227";
+      ctx.fillRect(-24, -10, 7, 20);
+      ctx.strokeStyle = "rgba(40, 22, 10, 0.55)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-48, -5);
+      ctx.lineTo(-48, 5);
+      ctx.moveTo(-38, -5);
+      ctx.lineTo(-38, 5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     function drawCursor(now) {
       var c = input.getCursor();
-      var pulse = 1 + 0.12 * Math.sin(now / 180);
       if (!c) {
         if (input.cameraStatus() === "nopointer" || input.cameraStatus() === "requesting") return;
         return;
       }
+      var pulse = 1 + 0.08 * Math.sin(now / 180);
       ctx.save();
-      ctx.translate(c.x, c.y);
-      ctx.strokeStyle = "rgba(255, 236, 160, 0.35)";
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = c.from === "pointer" ? "rgba(126,224,255,0.9)" : "rgba(255,236,160,0.8)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(0, 0, 22 * pulse, 0, Math.PI * 2);
+      ctx.arc(c.x, c.y, 26 * pulse, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = c.from === "pointer" ? "#7ee0ff" : "#fff6c8";
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.textBaseline = "alphabetic";
-      ctx.fillStyle = "#ffe9b0";
-      ctx.font = "800 14px 'Segoe UI', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("your blade", 0, 32);
-      ctx.font = "12px 'Segoe UI', sans-serif";
-      ctx.fillStyle = "rgba(255,236,200,0.85)";
-      ctx.fillText(c.from === "pointer" ? "follows your finger" : "drag through fruit", 0, 48);
       ctx.restore();
+      drawMachete(c.x, c.y, c.angle, (c.scale || 1) * pulse, true);
     }
 
     function cameraLabel() {
       var st = input.cameraStatus();
       var narrow = state.w < 640;
-      if (st === "live") return narrow ? "Finger = blade" : "Pointing finger = blade  ·  swipe through fruit";
-      if (st === "nopointer") return narrow ? "Point at the camera" : "Hold up your pointing finger — it is the blade";
+      if (st === "live") return narrow ? "Hand = machete" : "Your hand is the machete  ·  swipe through fruit";
+      if (st === "nopointer") return narrow ? "Show your hand" : "Hold up your whole hand — it is the machete";
       if (st === "requesting") return "Starting camera…";
-      if (st === "error") return input.cameraDetail() || "Camera off — drag through fruit";
-      return narrow ? "Drag through fruit" : "Drag through fruit  ·  or use the camera for your finger";
+      if (st === "error") return input.cameraDetail() || "Camera off — drag the machete through fruit";
+      return narrow ? "Drag through fruit" : "Drag the machete through fruit  ·  or use the camera for your hand";
     }
 
     function drawCoach(now) {
@@ -569,11 +609,11 @@
       ctx.textBaseline = "middle";
       var tip;
       if (usingWrist && c) {
-        tip = state.w < 500 ? "Swipe your finger through fruit" : "Swipe your pointing finger FAST across the fruit  ·  skip bombs";
+        tip = state.w < 500 ? "Swipe your hand through fruit" : "Swipe your hand FAST across the fruit  ·  skip bombs";
       } else if (usingWrist) {
-        tip = "Move the blade onto a fruit, then swipe through it";
+        tip = "Move the machete onto a fruit, then swipe through it";
       } else {
-        tip = state.w < 500 ? "Drag through the fruit" : "Drag your blade straight through a fruit  ·  skip bombs";
+        tip = state.w < 500 ? "Drag through the fruit" : "Drag the machete straight through a fruit  ·  skip bombs";
       }
       ctx.fillText(tip, state.w / 2, barY + 19);
       ctx.textBaseline = "alphabetic";
@@ -710,7 +750,7 @@
       ctx.fillText("Fruit Slash", state.w / 2, stack ? 40 : compact ? 52 : 64);
       ctx.font = "15px 'Segoe UI', sans-serif";
       ctx.fillStyle = "rgba(255,236,200,0.88)";
-      var sub = stack ? "Finger or mouse = blade. Swipe through fruit." : "Your pointing finger — or the mouse — is a blade. Swipe it through fruit.";
+      var sub = stack ? "Hand or mouse = machete. Swipe through fruit." : "Your whole hand — or the mouse — is a machete. Swipe it through fruit.";
       ctx.fillText(sub, state.w / 2, stack ? 62 : compact ? 78 : 96);
 
       var gap = 12;
@@ -718,15 +758,15 @@
       var cardH;
       var x0;
       var cy;
-      var c1 = "Point one finger at the camera, or click-drag. The corner mirror is you.";
-      var c2 = "Mirror: finger right → blade right. Slash fast across the fruit.";
+      var c1 = "Show your whole hand to the camera, or click-drag. The corner mirror is you.";
+      var c2 = "Mirror: hand right → machete right. Slash fast across the fruit.";
       var c3 = "Miss a fruit, lose a life. Three lives ends the run. Bombs cost a life too.";
       if (stack) {
         cardW = Math.min(state.w - 28, 420);
         cardH = state.h < 640 ? 72 : 82;
         x0 = (state.w - cardW) / 2;
         cy = 76;
-        drawHowCard(x0, cy, cardW, cardH, 1, "Find the blade", c1);
+        drawHowCard(x0, cy, cardW, cardH, 1, "Find the machete", c1);
         drawHowCard(x0, cy + cardH + 8, cardW, cardH, 2, "Swipe through fruit", c2);
         drawHowCard(x0, cy + (cardH + 8) * 2, cardW, cardH, 3, "Skip the bombs", c3);
         cy = cy + (cardH + 8) * 3;
@@ -736,7 +776,7 @@
         var total = cardW * 3 + gap * 2;
         x0 = (state.w - total) / 2;
         cy = compact ? 98 : 122;
-        drawHowCard(x0, cy, cardW, cardH, 1, "Find the blade", c1);
+        drawHowCard(x0, cy, cardW, cardH, 1, "Find the machete", c1);
         drawHowCard(x0 + cardW + gap, cy, cardW, cardH, 2, "Swipe through fruit", c2);
         drawHowCard(x0 + (cardW + gap) * 2, cy, cardW, cardH, 3, "Skip the bombs", c3);
         cy = cy + cardH;
@@ -753,7 +793,7 @@
       if (by < cy + 8) by = cy + 8;
       drawButton("play", "Play — swipe to slice", bx, by, bw, bh, true);
       var camOn = input.cameraStatus() === "live" || input.cameraStatus() === "nopointer";
-      drawButton("camera", camOn ? "Camera on — finger is blade" : "Use my finger (camera)", bx, by + 54, bw, bh, false);
+      drawButton("camera", camOn ? "Camera on — hand is machete" : "Use my hand (camera)", bx, by + 54, bw, bh, false);
 
       ctx.font = "13px 'Segoe UI', sans-serif";
       ctx.fillStyle = "rgba(255,236,200,0.82)";
@@ -788,6 +828,12 @@
       ctx.lineTo(x + 8, 6);
       ctx.stroke();
       ctx.shadowBlur = 0;
+      ctx.restore();
+      ctx.save();
+      drawMachete(cx + x, cy, 0.22, 0.72, true);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(cx, cy);
       ctx.fillStyle = "#ffe9b0";
       ctx.font = "700 13px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
@@ -917,23 +963,18 @@
         ctx.restore();
       }
       var wn = input.getPointerNorm ? input.getPointerNorm() : null;
+      var liveCursor = input.getCursor && input.getCursor();
       if (wn) {
         var px = r.x + wn.x * r.w;
         var py = r.y + wn.y * r.h;
-        ctx.fillStyle = "#7ee0ff";
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(px, py, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        drawMachete(px, py, liveCursor && liveCursor.angle, 0.38, false);
       } else if (st === "nopointer" || st === "requesting") {
         ctx.fillStyle = "rgba(8,4,14,0.45)";
         ctx.fillRect(r.x, r.y, r.w, r.h);
         ctx.fillStyle = "#ffe9b0";
         ctx.font = "700 13px 'Segoe UI', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(st === "requesting" ? "Starting…" : "Point a finger", r.x + r.w / 2, r.y + r.h / 2);
+        ctx.fillText(st === "requesting" ? "Starting…" : "Show your hand", r.x + r.w / 2, r.y + r.h / 2);
       }
       ctx.restore();
 
@@ -941,8 +982,8 @@
       ctx.font = "700 11px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
         ctx.fillText(
-          st === "live" ? "You  ·  mirror  ·  cyan = blade" :
-            st === "nopointer" ? "You  ·  point a finger" : "You  ·  mirror",
+          st === "live" ? "You  ·  mirror  ·  hand = machete" :
+            st === "nopointer" ? "You  ·  show your hand" : "You  ·  mirror",
           r.x + r.w / 2,
           r.y + r.h + 14
         );
