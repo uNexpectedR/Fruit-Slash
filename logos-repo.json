@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "name": "peer-swarm",
+  "displayName": "Peer Swarm",
+  "description": "Peer Swarm for Logos Basecamp: Logos-themed auto-shooter (core + QML view). Survival plus packets.",
+  "homepage": "https://github.com/uNexpectedR/Peer-Swarm",
+  "indexUrl": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-27e0/catalog/index.json",
+  "trustedSigners": []
+}

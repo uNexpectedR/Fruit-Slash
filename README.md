@@ -11,7 +11,21 @@ A Logos-themed auto-shooter for [Logos Basecamp](https://docs.logos.co), built o
 - **Packets** — XP. Level up pauses the run: pick **1 of 3** from Waku Relay, Onion Routing, ZK Shield, Mesh Burst, Bandwidth Boost.
 - Score is survival plus packets (gamekit leaderboard hook). **R** or **Enter** restarts immediately.
 
-## Install in Basecamp
+## Install in Basecamp (catalog)
+
+Paste this URL in Basecamp **Settings → Package Repositories → Add a repository**:
+
+https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-27e0/logos-repo.json
+
+After that branch is merged, use the same path on `main`:
+
+https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/main/logos-repo.json
+
+That file is the catalog identity card ([catalogue format spec](https://github.com/logos-co/logos-modules-release-tool/blob/main/docs/catalog-format.md)). It points at `catalog/index.json`, which lists the hosted `.lgx` packages. Then open **Package Manager**, install `peer_swarm_core`, then `peer_swarm`. Confirm **Install anyway** if the packages are unsigned. The core depends on `delivery_module` ≥ 0.4.0.
+
+This catalog's current `.lgx` files are **linux-amd64** portable builds.
+
+## Install in Basecamp (local `.lgx`)
 
 Requires Nix with flakes, and Logos Basecamp 0.4.0 or later. Flakes are pinned to `logos-module-builder` **0.4.0**, the tag the [module build docs](https://docs.logos.co/core/build-modules/build-and-run-a-logos-core-module.md) use for Testnet v0.4.0. The core depends on `delivery_module` ≥ 0.4.0 (leaderboard and claims).
 
@@ -42,6 +56,7 @@ Follows gamekit's core + view contract ([Bubble](https://github.com/vpavlin/game
 | `ui/` | `peer_swarm` — QML view (`qml/Main.qml`) |
 | `verifier/spec_entry.cpp` | WASM verifier entry (Arcade / gifter) |
 | `core/gk/` | vendored gamekit SDK (`sdk/gk`) |
+| `logos-repo.json`, `catalog/` | Basecamp package repository (identity card + hosted portable `.lgx`) |
 
 ## Rules tests
 

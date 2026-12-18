@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 2,
+  "repositoryName": "peer-swarm",
+  "generatedAt": "2026-12-18T20:23:58Z",
+  "packages": [
+    {
+      "name": "peer_swarm_core",
+      "versions": [
+        {
+          "releasedAt": "2026-12-18T20:23:57Z",
+          "publisherRef": "peer_swarm_core-v0.1.0",
+          "url": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-27e0/catalog/packages/peer_swarm_core-0.1.0.lgx",
+          "size": 10070798,
+          "sha256": "726cccbfe7152b9f294b133ec9b7fc6c4aad1ad3ab65ed4898b6e42869457fd4",
+          "rootHash": "3b2d62b4b44252828958e14c0e549b5324e1bbd9921aca18d4ba9d687236fb33",
+          "manifest": {
+            "author": "",
+            "category": "games",
+            "dependencies": [
+              {
+                "name": "delivery_module",
+                "version": ">=0.4.0"
+              }
+            ],
+            "description": "Peer Swarm on gamekit (the Logos game SDK): a node on the grid, auto Waku Relay, escalating Trackers Crawlers and Censors, the game loop and record, the check of a finished game, an RLN membership claim for a win (produce_auth / verify_auth), and the survival leaderboard (scores checked by replay, over Logos Delivery)",
+            "display_name": "Peer Swarm Core",
+            "hashes": {
+              "assets": "74ef58619c770496b478c1cf4ba1f40d32231340f00bfeebc775c00180df4a7d",
+              "root": "3b2d62b4b44252828958e14c0e549b5324e1bbd9921aca18d4ba9d687236fb33",
+              "variants": "c51d2f4a996e701e0e1d420ec4a64b99f82734102e2a7ca76e7bffb402cb6f69",
+              "variants/linux-amd64": "34e8db0255bb5559d66d063b3c2dc80fa11a038a6199477e48073c8605d18ea5"
+            },
+            "icon": "assets/icon.png",
+            "main": {
+              "linux-amd64": "peer_swarm_core_plugin.so"
+            },
+            "manifestVersion": "0.7.0",
+            "name": "peer_swarm_core",
+            "optional_dependencies": [
+              "rln_module"
+            ],
+            "type": "core",
+            "version": "0.1.0"
+          },
+          "urls": [
+            "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-27e0/catalog/packages/peer_swarm_core-0.1.0.lgx"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "peer_swarm",
+      "versions": [
+        {
+          "releasedAt": "2026-12-18T20:23:57Z",
+          "publisherRef": "peer_swarm-v0.1.0",
+          "url": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-27e0/catalog/packages/peer_swarm-0.1.0.lgx",
+          "size": 10739,
+          "sha256": "aed7a541c76848c05f5a43e6a1ec028f59eeff7bd4ca354d09e6fb6ca5d6308f",
+          "rootHash": "9a6436536900a925256817eeef00a418c1c1c7225d380577fb09829fdccbb157",
+          "manifest": {
+            "author": "uNexpectedR",
+            "category": "games",
+            "dependencies": [
+              "peer_swarm_core"
+            ],
+            "description": "Stay a node on the Logos grid. Auto Waku Relay, a Relay Trail while you move, dash through the swarm. Built on gamekit, the Logos game SDK.",
+            "display_name": "Peer Swarm",
+            "hashes": {
+              "assets": "426e2e29f2a46667fc4fbcd7c88e7fe508f90c6d15c826db38ea253f7b5508d7",
+              "root": "9a6436536900a925256817eeef00a418c1c1c7225d380577fb09829fdccbb157",
+              "variants": "4948aa134538845eaae583a15777cd18f259609bb57e49d979f2fb4739d30f24",
+              "variants/linux-amd64": "915dc2b544ffa86c0fef275599a48cddce6d81369ec2faedff1aa9fb5dbea978"
+            },
+            "icon": "assets/icon.png",
+            "main": {},
+            "manifestVersion": "0.7.0",
+            "name": "peer_swarm",
+            "type": "ui_qml",
+            "version": "0.1.0",
+            "view": "qml/Main.qml"
+          },
+          "urls": [
+            "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-27e0/catalog/packages/peer_swarm-0.1.0.lgx"
+          ]
+        }
+      ]
+    }
+  ]
+}
