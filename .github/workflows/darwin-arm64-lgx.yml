@@ -1,0 +1,74 @@
+# Portable darwin-arm64 .lgx for Fruit Slash. Nix builds the variant on
+# the runner (Apple Silicon); linux-amd64 stays the copy already in
+# catalog/packages. Merge the two with `lgx merge` after this job.
+#
+# Same Nix + Logos cache setup as logos-co/logos-modules-release-action
+# (https://docs.logos.co/core/reference/lgx-package-format-and-bundling-reference.md).
+name: darwin-arm64 portable lgx
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "core/**"
+      - "ui/**"
+      - "flake.nix"
+      - "flake.lock"
+      - "core/flake.lock"
+      - "ui/flake.lock"
+      - ".github/workflows/darwin-arm64-lgx.yml"
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: logos-co/setup-nix-cache-action@781f072122f4df6af0e33a7d355ebd20283e019e # v1.2.0
+
+      - name: Ensure Metal Toolchain
+        run: |
+          set -euo pipefail
+          if /usr/bin/xcrun metal --version >/dev/null 2>&1; then
+            echo "Metal Toolchain present"
+            exit 0
+          fi
+          echo "Metal Toolchain missing, downloading..."
+          xcodebuild -downloadComponent MetalToolchain
+          /usr/bin/xcrun metal --version
+
+      - name: Build portable .lgx
+        run: |
+          set -euo pipefail
+          # --print-out-paths --no-link: macOS BSD find does not descend
+          # into a nix --out-link symlink, so result-*/**/*.lgx looks empty
+          # even when the package built. Same collection as
+          # logos-co/logos-modules-release-action.
+          mkdir -p _artifacts
+          collect() {
+            local attr="$1" dest="$2"
+            local out lgx
+            out=$(nix build "$attr" --print-out-paths --no-link --print-build-logs)
+            lgx=$(find "$out" -maxdepth 2 -name '*.lgx' | head -n1)
+            if [[ -z "$lgx" ]]; then
+              echo "nix build $attr produced no .lgx under $out" >&2
+              find "$out" -maxdepth 3 -print >&2 || true
+              exit 1
+            fi
+            cp "$lgx" "_artifacts/$dest"
+            echo "copied $lgx -> _artifacts/$dest"
+          }
+          collect ./core#lgx-portable fruit_slash_core-darwin-arm64.lgx
+          collect ./ui#lgx-portable fruit_slash-darwin-arm64.lgx
+          ls -lh _artifacts
+          file _artifacts/*.lgx || true
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: darwin-arm64-lgx
+          path: _artifacts/*.lgx
+          if-no-files-found: error
+          retention-days: 7
