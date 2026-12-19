@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "name": "peer-swarm",
+  "displayName": "Peer Swarm",
+  "description": "Peer Swarm 0.2.0 for Logos Basecamp: park duo, guns, Arcade checklist (core + QML view).",
+  "homepage": "https://github.com/uNexpectedR/Peer-Swarm",
+  "indexUrl": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-02-96c8/catalog/index.json",
+  "trustedSigners": []
+}
