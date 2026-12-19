@@ -2,7 +2,7 @@
   "name": "peer_swarm_core",
   "display_name": "Peer Swarm Core",
   "icon": "icon.png",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "uNexpectedR",
   "type": "core",
   "interface": "universal",

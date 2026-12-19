@@ -2,7 +2,7 @@
   "name": "peer_swarm",
   "display_name": "Peer Swarm",
   "icon": "icon.png",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "uNexpectedR",
   "type": "ui_qml",
   "category": "games",
