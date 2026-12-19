@@ -4,6 +4,6 @@
   "displayName": "Peer Swarm",
   "description": "Peer Swarm 0.2.1 for Logos Basecamp: Delivery room-code duo (core + QML view).",
   "homepage": "https://github.com/uNexpectedR/Peer-Swarm",
-  "indexUrl": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-021-2d30/catalog/index.json",
+  "indexUrl": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/main/catalog/index.json",
   "trustedSigners": []
 }

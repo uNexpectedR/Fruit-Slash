@@ -16,10 +16,6 @@ A Logos-themed auto-shooter for [Logos Basecamp](https://docs.logos.co), built o
 
 Paste this URL in Basecamp **Settings → Package Repositories → Add a repository**:
 
-https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-021-2d30/logos-repo.json
-
-After that branch is merged, use the same path on `main`:
-
 https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/main/logos-repo.json
 
 That file is the catalog identity card ([catalogue format spec](https://github.com/logos-co/logos-modules-release-tool/blob/main/docs/catalog-format.md)). It points at `catalog/index.json`, which lists hosted **0.2.1** portable `.lgx` packages (linux-amd64 and darwin-arm64) with the Delivery room-code duo from PR 12. Then open **Package Manager**, install `peer_swarm_core`, then `peer_swarm`. Confirm **Install anyway** if the packages are unsigned.
