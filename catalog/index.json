@@ -9,7 +9,7 @@
         {
           "releasedAt": "2026-12-19T11:47:02Z",
           "publisherRef": "peer_swarm_core-v0.2.1",
-          "url": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-021-2d30/catalog/packages/peer_swarm_core-0.2.1.lgx",
+          "url": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/main/catalog/packages/peer_swarm_core-0.2.1.lgx",
           "size": 16635791,
           "sha256": "edc8256409d7efea63e55c0e1984cbe35e1cd0f5a3adea6f74f7888399d5aa57",
           "rootHash": "b1e3b1d9fe77ecdba5927be05f75bc54351b488fc62d885e9aee1f4d0f99b37d",
@@ -46,7 +46,7 @@
             "size": 2768
           },
           "urls": [
-            "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-021-2d30/catalog/packages/peer_swarm_core-0.2.1.lgx"
+            "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/main/catalog/packages/peer_swarm_core-0.2.1.lgx"
           ]
         }
       ]
@@ -57,7 +57,7 @@
         {
           "releasedAt": "2026-12-19T11:47:02Z",
           "publisherRef": "peer_swarm-v0.2.1",
-          "url": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-021-2d30/catalog/packages/peer_swarm-0.2.1.lgx",
+          "url": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/main/catalog/packages/peer_swarm-0.2.1.lgx",
           "size": 2986225,
           "sha256": "fb0b10a3cab80f36bda5b5d8dab1d972285e598ebbd75e8bd8bb223f6e261be4",
           "rootHash": "b4dbc6582e3d70f1d03a1185c93537c826538414a3e9a3ea5acb9928a822b450",
@@ -90,7 +90,7 @@
             "size": 2768
           },
           "urls": [
-            "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-021-2d30/catalog/packages/peer_swarm-0.2.1.lgx"
+            "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/main/catalog/packages/peer_swarm-0.2.1.lgx"
           ]
         }
       ]
