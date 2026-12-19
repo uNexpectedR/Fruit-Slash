@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
   "repositoryName": "peer-swarm",
-  "generatedAt": "2026-12-19T10:45:40Z",
+  "generatedAt": "2026-12-19T11:47:02Z",
   "packages": [
     {
       "name": "peer_swarm_core",
       "versions": [
         {
-          "releasedAt": "2026-12-19T10:45:35Z",
-          "publisherRef": "peer_swarm_core-v0.2.0",
-          "url": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-02-96c8/catalog/packages/peer_swarm_core-0.2.0.lgx",
-          "size": 16617218,
-          "sha256": "5849e285147634be9bf17a943ee1ab6b3818f59f7407392dc619952aa4c66a51",
-          "rootHash": "17729cca1663eaa2ee97964e0cd08d5f55c97dc704349349cffb6113e06857bd",
+          "releasedAt": "2026-12-19T11:47:02Z",
+          "publisherRef": "peer_swarm_core-v0.2.1",
+          "url": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-021-2d30/catalog/packages/peer_swarm_core-0.2.1.lgx",
+          "size": 16635791,
+          "sha256": "edc8256409d7efea63e55c0e1984cbe35e1cd0f5a3adea6f74f7888399d5aa57",
+          "rootHash": "b1e3b1d9fe77ecdba5927be05f75bc54351b488fc62d885e9aee1f4d0f99b37d",
           "manifest": {
             "author": "uNexpectedR",
             "category": "games",
@@ -20,11 +20,11 @@
             "description": "Peer Swarm on gamekit (the Logos game SDK): sunglass tactical on park grass, black-and-blue cops in groups, a pistol from the start, shotgun / machine gun / dual guns / dual shotguns / laser / dual lasers and a shield burst drop, score from hits and kills, the game loop and record, the check of a finished game, an RLN membership claim for a win (produce_auth / verify_auth), and the leaderboard (scores checked by replay, over Logos Delivery)",
             "display_name": "Peer Swarm Core",
             "hashes": {
-              "assets": "df9d6c12f2e9e5da2992cb4e2a1ae771a68034cf5b15a737ba3c2e984bd9075b",
-              "root": "17729cca1663eaa2ee97964e0cd08d5f55c97dc704349349cffb6113e06857bd",
-              "variants": "c68fbd3d9ce36996aa830713ef4f5358443418d51804c1ddafb4c75eb2a8f980",
-              "variants/darwin-arm64": "9a9b8868029e74923133b39a0d9101584ba784f521ec65a504ff07b08027bda5",
-              "variants/linux-amd64": "77b0341b02641e20074560f75b6e014137284fa68982158b9327e846ef235218"
+              "assets": "7c83e7c2b19b0b288ecab342d8194aeca3e6e291e54334cea9815f6f142743d9",
+              "root": "b1e3b1d9fe77ecdba5927be05f75bc54351b488fc62d885e9aee1f4d0f99b37d",
+              "variants": "9a7500fa608f6678c718eff9fdf67d1dd94a0119f95d99b7538bc09641bb2c66",
+              "variants/darwin-arm64": "85fcfa89a206068aa7ab2a774e981ae78e869339e83c06c556e08fea01827d99",
+              "variants/linux-amd64": "ecc272b6ab58904d939f36311a6e482a7934f9d9c599cbdd3037c2ecb0ef2db7"
             },
             "icon": "assets/icon.png",
             "main": {
@@ -38,10 +38,15 @@
               "rln_module"
             ],
             "type": "core",
-            "version": "0.2.0"
+            "version": "0.2.1"
+          },
+          "icon": {
+            "path": "icons/82574280c969dd05714306b1f15ad54aaf4de276b3ea9038b4b5a312ed094c04.png",
+            "sha256": "82574280c969dd05714306b1f15ad54aaf4de276b3ea9038b4b5a312ed094c04",
+            "size": 2768
           },
           "urls": [
-            "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-02-96c8/catalog/packages/peer_swarm_core-0.2.0.lgx"
+            "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-021-2d30/catalog/packages/peer_swarm_core-0.2.1.lgx"
           ]
         }
       ]
@@ -50,12 +55,12 @@
       "name": "peer_swarm",
       "versions": [
         {
-          "releasedAt": "2026-12-19T10:45:35Z",
-          "publisherRef": "peer_swarm-v0.2.0",
-          "url": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-02-96c8/catalog/packages/peer_swarm-0.2.0.lgx",
-          "size": 2986312,
-          "sha256": "1809960b61c9443a5046418f30c14c23d234ebe7b680b7c38d135bb72d9acbe7",
-          "rootHash": "d5141bcf440e0841dc820af551599f0d4cf501e38d373f48ab32df50c21442b6",
+          "releasedAt": "2026-12-19T11:47:02Z",
+          "publisherRef": "peer_swarm-v0.2.1",
+          "url": "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-021-2d30/catalog/packages/peer_swarm-0.2.1.lgx",
+          "size": 2986225,
+          "sha256": "fb0b10a3cab80f36bda5b5d8dab1d972285e598ebbd75e8bd8bb223f6e261be4",
+          "rootHash": "b4dbc6582e3d70f1d03a1185c93537c826538414a3e9a3ea5acb9928a822b450",
           "manifest": {
             "author": "uNexpectedR",
             "category": "games",
@@ -65,22 +70,27 @@
             "description": "A sunglass tactical on park grass. Cops arrive in groups. Drops: shotgun, machine gun, dual guns, dual shotguns, laser, dual lasers, shield burst. Hit and kill to score. Built on gamekit, the Logos game SDK.",
             "display_name": "Peer Swarm",
             "hashes": {
-              "assets": "19316d811550c3669a23409cc522b29d95e4dc4a43883759a9bdb8cad6b55991",
-              "root": "d5141bcf440e0841dc820af551599f0d4cf501e38d373f48ab32df50c21442b6",
-              "variants": "1740f909d010267cce673cb3fde28f9d6f6190f65ab10111285634b346d4f139",
-              "variants/darwin-arm64": "57735a53e90b2a520ce999050da417ae51220b451daa2aff23cc75af8cac7f58",
-              "variants/linux-amd64": "57735a53e90b2a520ce999050da417ae51220b451daa2aff23cc75af8cac7f58"
+              "assets": "972830377277dad7f3a2cc2694d26c5d4b630483b87845312fb1e442a3bd72a8",
+              "root": "b4dbc6582e3d70f1d03a1185c93537c826538414a3e9a3ea5acb9928a822b450",
+              "variants": "d8134505151787e6d310c8f8997441edb10b85da8b8f1be0a93b29473b15dc33",
+              "variants/darwin-arm64": "142a1b6eaf760eed6c3c903eb6ba8df1534b5ea2aeec0206c339811397f70364",
+              "variants/linux-amd64": "142a1b6eaf760eed6c3c903eb6ba8df1534b5ea2aeec0206c339811397f70364"
             },
             "icon": "assets/icon.png",
             "main": {},
             "manifestVersion": "0.7.0",
             "name": "peer_swarm",
             "type": "ui_qml",
-            "version": "0.2.0",
+            "version": "0.2.1",
             "view": "qml/Main.qml"
           },
+          "icon": {
+            "path": "icons/82574280c969dd05714306b1f15ad54aaf4de276b3ea9038b4b5a312ed094c04.png",
+            "sha256": "82574280c969dd05714306b1f15ad54aaf4de276b3ea9038b4b5a312ed094c04",
+            "size": 2768
+          },
           "urls": [
-            "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-02-96c8/catalog/packages/peer_swarm-0.2.0.lgx"
+            "https://raw.githubusercontent.com/uNexpectedR/Peer-Swarm/cursor/peer-swarm-catalog-021-2d30/catalog/packages/peer_swarm-0.2.1.lgx"
           ]
         }
       ]
