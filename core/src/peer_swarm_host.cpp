@@ -120,13 +120,6 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
             if (!p.alive) continue;
             loot.push_back({vx(p.x, ox, ww), vy(p.y, oy, ww, hh), vr(kLootR, ww), p.kind, p.id});
         }
-        json trail = json::array();
-        const int n = s.trailN;
-        for (int k = n - 1; k >= 0; k--) {
-            const TrailPt& pt = s.trail[(s.trailI - 1 - k + kTrail * 4) % kTrail];
-            trail.push_back(vx(pt.x, ox, ww));
-            trail.push_back(vy(pt.y, oy, ww, hh));
-        }
         json offered = json::array();
         if (s.choosing) {
             for (int i = 0; i < s.nOffer; i++) offered.push_back(s.offer[i]);
@@ -147,7 +140,6 @@ std::unique_ptr<gk::Host> makeHost(std::function<std::string()> dataDir,
         out["packets"] = drops;
         out["pickups"] = loot;
         out["t"] = s.t;
-        out["trail"] = trail;
         out["burst"] = {
             {"on", s.burst.life > 0},
             {"x", vx(s.burst.x, ox, ww)},

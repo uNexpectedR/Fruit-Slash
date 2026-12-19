@@ -63,7 +63,7 @@ Item {
         if (cell === 0) return { sx: base + 4, sy: 3, sw: 81, sh: 66, gx: 0.18, gy: 0.78 }
         if (cell === 1) return { sx: base + 4, sy: 3, sw: 87, sh: 66, gx: 0.38, gy: 0.62 }
         if (cell === 2) return { sx: base + 7, sy: 14, sw: 127, sh: 46, gx: 0.16, gy: 0.80 }
-        if (cell === 5) return { sx: base + 4, sy: 3, sw: 123, sh: 66, gx: 0.14, gy: 0.55 }
+        if (cell === 5) return { sx: base + 4, sy: 17, sw: 132, sh: 37, gx: 0.18, gy: 0.80 }
         if (cell === 6) return { sx: base + 6, sy: 3, sw: 65, sh: 25, gx: 0.22, gy: 0.70 }
         return { sx: base + 4, sy: 3, sw: 90, sh: 66, gx: 0.20, gy: 0.60 }
     }
@@ -183,7 +183,13 @@ Item {
             }
         })
     }
-    Timer { interval: root.screen === "play" ? 15000 : 5000; repeat: true; triggeredOnStart: true; onTriggered: root.pollBoard(); running: root.activeNow }
+    Timer {
+        interval: 5000
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.pollBoard()
+        running: root.activeNow && root.screen !== "play" && root.screen !== "checking"
+    }
 
     property real aimX: 480
     property real aimY: 320
@@ -199,7 +205,7 @@ Item {
     }
 
     function pump() {
-        if (root.inFlight >= 3 || !root.info) return
+        if (root.inFlight >= 1 || !root.info) return
         root.inFlight++
         const sentPick = root.pick
         callVia("frame", [root.info.gameId, JSON.stringify(root.inputObj())], function (raw) {
@@ -221,7 +227,6 @@ Item {
         })
     }
     Timer { interval: 33; repeat: true; running: root.playing && root.activeNow && !root.paused; onTriggered: root.pump() }
-    Timer { interval: 16; repeat: true; running: root.playing && root.activeNow && root.fr !== null && !root.paused; onTriggered: board.requestPaint() }
 
     function setKey(k, down) {
         var n = null
@@ -254,12 +259,39 @@ Item {
         root.setKey(e.key, false)
     }
 
-    Rectangle { anchors.fill: parent; color: board.visible ? root.cGrass : root.cBg }
+    Rectangle { anchors.fill: parent; color: root.fr !== null ? root.cGrass : root.cBg }
 
-    Canvas {
-        id: board
+    Item {
+        id: playField
         anchors.fill: parent
         visible: root.fr !== null
+        clip: true
+        Image {
+            id: grassFloor
+            readonly property int gs: 384
+            fillMode: Image.Tile
+            source: "sprites/grass.png"
+            cache: true
+            smooth: false
+            asynchronous: false
+            x: {
+                var wx = (root.fr && root.fr.world) ? root.fr.world.x : 0
+                var gx0 = wx % grassFloor.gs
+                if (gx0 > 0) gx0 -= grassFloor.gs
+                return gx0
+            }
+            y: {
+                var wy = (root.fr && root.fr.world) ? root.fr.world.y : 0
+                var gy0 = wy % grassFloor.gs
+                if (gy0 > 0) gy0 -= grassFloor.gs
+                return gy0
+            }
+            width: parent.width - x
+            height: parent.height - y
+        }
+        Canvas {
+        id: board
+        anchors.fill: parent
         renderStrategy: Canvas.Cooperative
         readonly property string sprPlayer: Qt.resolvedUrl("sprites/player.png").toString()
         readonly property string sprCop: Qt.resolvedUrl("sprites/cop.png").toString()
@@ -270,7 +302,6 @@ Item {
         readonly property string sprCopArmorWalk: Qt.resolvedUrl("sprites/cop-armor-walk.png").toString()
         readonly property string sprCopShieldWalk: Qt.resolvedUrl("sprites/cop-shield-walk.png").toString()
         readonly property string sprGuns: Qt.resolvedUrl("sprites/guns.png").toString()
-        readonly property string sprGrass: Qt.resolvedUrl("sprites/grass.png").toString()
         readonly property int walkFw: 200
         readonly property int walkFh: 320
         readonly property int walkN: 4
@@ -286,7 +317,6 @@ Item {
             loadImage(sprCopArmorWalk)
             loadImage(sprCopShieldWalk)
             loadImage(sprGuns)
-            loadImage(sprGrass)
         }
         Component.onCompleted: bootArt()
         onImageLoaded: requestPaint()
@@ -298,19 +328,6 @@ Item {
             var f = root.fr
             if (!f) return
             var world = f.world || { x: 0, y: 0, s: w, grid: 40 }
-            if (isImageLoaded(board.sprGrass)) {
-                var gs = 384
-                var gx0 = world.x % gs; if (gx0 > 0) gx0 -= gs
-                var gy0 = world.y % gs; if (gy0 > 0) gy0 -= gs
-                for (var gy = gy0; gy <= h; gy += gs) {
-                    for (var gx = gx0; gx <= w; gx += gs) {
-                        ctx.drawImage(board.sprGrass, gx, gy, gs, gs)
-                    }
-                }
-            } else {
-                ctx.fillStyle = root.cGrass
-                ctx.fillRect(0, 0, w, h)
-            }
             var wx = world.x, wy = world.y, ws = world.s
             var hedge = Math.max(16, ws * 0.01)
             ctx.fillStyle = "#163a18"
@@ -487,24 +504,19 @@ Item {
                 var two = root.gunDual(gun)
                 var art = root.gunArt(cell)
                 var pitch = gunPitch(x, y)
-                var gw = Math.max(36, r * 2.2)
+                // Realistic vs the player (~r*3.3 wide): pistol small, SMG, shotgun, laser rifle longest.
+                var mul = 2.1
+                if (cell === 0) mul = 1.85
+                else if (cell === 1) mul = 2.55
+                else if (cell === 2) mul = 3.15
+                else if (cell === 5) mul = 3.70
+                else if (cell === 6) mul = 1.95
+                var gw = Math.max(26, r * mul)
                 var gh = gw * (art.sh / art.sw)
-                if (cell === 5) {
-                    gw = Math.max(48, r * 3.0)
-                    gh = gw * (art.sh / art.sw)
-                }
-                if (cell === 2) {
-                    // Full shotgun at native aspect: stock/handle, trigger, forend, barrel.
-                    gw = Math.max(78, r * 4.8)
-                    gh = gw * (art.sh / art.sw)
-                }
-                var handY = y + destY + sh * 0.54
-                var screenRight = x + sw * 0.20
-                if (cell === 2) {
-                    handY = y + destY + sh * 0.62
-                    screenRight = x + sw * 0.24
-                }
-                var rhx = cell === 2 ? (x + sw * 0.24) : (x + sw * 0.20)
+                var hanging = (cell === 2 || cell === 5)
+                var handY = y + destY + sh * (hanging ? 0.60 : 0.54)
+                var screenRight = x + sw * (hanging ? 0.22 : 0.20)
+                var rhx = hanging ? (x + sw * 0.22) : (x + sw * 0.20)
                 var lhx = x - sw * 0.20
                 var spots = two ? [rhx, lhx] : [screenRight]
                 for (var hi = 0; hi < spots.length; hi++) {
@@ -730,10 +742,11 @@ Item {
             ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.stroke()
             ctx.globalAlpha = 1
         }
+        }
     }
 
     MouseArea {
-        anchors.fill: board
+        anchors.fill: playField
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
         cursorShape: Qt.CrossCursor
