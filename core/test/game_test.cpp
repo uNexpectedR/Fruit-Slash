@@ -1,10 +1,15 @@
 // Peer Swarm rules tests: integer determinism, replay, give-up, score hook, contact.
 #include "game.hpp"
 #include "record.h"
+#include "duo.hpp"
+#include "board.h"
 #include <climits>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 #include <nlohmann/json.hpp>
 
@@ -384,6 +389,91 @@ static void park_spawns() {
     CHECK(s.mate.x == kSpawn1X && s.mate.y == kSpawn1Y, "spawn1 %lld %lld", (long long)s.mate.x, (long long)s.mate.y);
 }
 
+static void duo_room_code() {
+    CHECK(parseRoomCode("ab-cd") == "ABCD", "parse %s", parseRoomCode("ab-cd").c_str());
+    CHECK(parseRoomCode("  k7qm ") == "K7QM", "spaces");
+    CHECK(duoTopic("K7QM") == "/peer-swarm/1/duo/K7QM/bin", "topic");
+    CHECK(parseRoomCode("127.0.0.1:17420").empty(), "reject ip");
+    CHECK(makeRoomCode().size() == 4, "make");
+}
+
+namespace {
+struct TestBus {
+    std::mutex m;
+    std::vector<gk::ScoreTransport::OnMessage> listeners;
+};
+struct TestLoop : gk::ScoreTransport {
+    std::shared_ptr<TestBus> bus;
+    bool joined = false;
+    bool up(const std::string&, OnMessage on, std::string& status) override {
+        std::lock_guard<std::mutex> lock(bus->m);
+        if (!joined) {
+            bus->listeners.push_back(std::move(on));
+            joined = true;
+        }
+        status = "ok";
+        return true;
+    }
+    bool send(const std::string&, const std::vector<unsigned char>& bytes, std::string& why) override {
+        std::vector<OnMessage> to;
+        {
+            std::lock_guard<std::mutex> lock(bus->m);
+            to = bus->listeners;
+        }
+        for (auto& f : to) f("", bytes);
+        why = "ok";
+        return true;
+    }
+    nlohmann::json health() override { return {{"light", "green"}, {"text", "connected"}, {"fix", ""}, {"peers", 1}}; }
+};
+}
+
+static nlohmann::json duoKeys(bool right) {
+    return {{"w", 960}, {"h", 640}, {"left", false}, {"right", right}, {"up", false}, {"down", false},
+            {"dash", false}, {"pick", 0}, {"aimX", right ? 80 : -80}, {"aimY", 0}};
+}
+
+static void duo_delivery_room() {
+    auto bus = std::make_shared<TestBus>();
+    auto make = [bus]() {
+        auto t = std::make_unique<TestLoop>();
+        t->bus = bus;
+        return std::unique_ptr<gk::ScoreTransport>(std::move(t));
+    };
+    DuoRoom host(make);
+    DuoRoom guest(make);
+    const auto h0 = host.host({{"room", "K7QM"}});
+    CHECK(h0.value("ok", false), "host ok %s", h0.dump().c_str());
+    CHECK(h0.value("room", "") == "K7QM", "host room");
+    CHECK(h0.value("topic", "") == "/peer-swarm/1/duo/K7QM/bin", "host topic");
+    const auto bad = guest.join({{"host", "127.0.0.1"}, {"port", 17420}});
+    CHECK(!bad.value("ok", true), "reject ip join");
+    const auto j0 = guest.join({{"room", "k7qm"}});
+    CHECK(j0.value("ok", false), "join ok %s", j0.dump().c_str());
+    nlohmann::json hf, gf;
+    bool linked = false;
+    for (int i = 0; i < 80; i++) {
+        hf = host.frame(duoKeys(true));
+        gf = guest.frame(duoKeys(false));
+        if (!hf.value("waiting", true) && gf.value("ok", false) && !gf.value("waiting", true)) {
+            linked = true;
+            break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    CHECK(linked, "handshake host wait=%s guest=%s", hf.dump().c_str(), gf.dump().c_str());
+    CHECK(hf.value("room", "") == "K7QM" && gf.value("room", "") == "K7QM", "same room");
+    CHECK(hf.value("seed", "") == gf.value("seed", "") && hf.value("seed", "").size() == 64, "shared seed");
+    CHECK(hf.value("seat", -1) == 0 && gf.value("seat", -1) == 1, "seats");
+    for (int i = 0; i < 30; i++) {
+        hf = host.frame(duoKeys(true));
+        gf = guest.frame(duoKeys(false));
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    CHECK(hf.contains("me") && gf.contains("me"), "pictures");
+    CHECK(!hf.value("waiting", true) && !gf.value("waiting", true), "playing");
+}
+
 static void duo_lockstep() {
     gk::Rng ra, rb;
     ra.seed(kSeed);
@@ -426,6 +516,8 @@ int main() {
     progressive_cops_and_xp();
     park_spawns();
     duo_lockstep();
+    duo_room_code();
+    duo_delivery_room();
     write_vectors_if_asked();
     if (fails) { printf("%d failed\n", fails); return 1; }
     printf("ok\n");

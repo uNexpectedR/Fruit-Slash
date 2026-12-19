@@ -8,7 +8,7 @@ if [ ! -f "$NJ/nlohmann/json.hpp" ]; then
   curl -fsSL -o "$NJ/nlohmann/json.hpp" https://github.com/nlohmann/json/releases/download/v3.11.3/json.hpp
 fi
 OUT=${TMPDIR:-/tmp}/peer_swarm_test
-g++ -O2 -std=c++17 -Wall -Wextra -Isrc -Igk -I"$NJ" \
-    test/game_test.cpp src/game.cpp src/sim.cpp gk/record.cpp \
+g++ -O2 -std=c++17 -Wall -Wextra -pthread -Isrc -Igk -I"$NJ" \
+    test/game_test.cpp src/game.cpp src/sim.cpp src/view.cpp src/duo.cpp gk/record.cpp \
     -o "$OUT"
 "$OUT" "$@"

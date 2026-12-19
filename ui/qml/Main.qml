@@ -103,8 +103,7 @@ Item {
     property var posted: ({ state: "", result: null })
     property bool endless: true
     property bool duoMode: false
-    property string duoJoinHost: "127.0.0.1"
-    property int duoJoinPort: 17420
+    property string duoRoom: ""
     readonly property bool playing: root.screen === "play" || root.screen === "checking"
     readonly property bool activeNow: Qt.application.state === Qt.ApplicationActive && root.visible
     readonly property real xpFrac: {
@@ -152,18 +151,6 @@ Item {
         })
     }
 
-    function parseJoinAddr(s) {
-        var t = (s || "").trim()
-        var host = "127.0.0.1", port = 17420
-        var i = t.lastIndexOf(":")
-        if (i > 0) {
-            host = t.slice(0, i).trim() || host
-            var p = parseInt(t.slice(i + 1), 10)
-            if (p > 0 && p < 65536) port = p
-        } else if (t !== "") host = t
-        return { host: host, port: port }
-    }
-
     function startDuoHost() {
         root.forceActiveFocus()
         if (root.info && !root.duoMode) callVia("abandon", [root.info.gameId], null)
@@ -174,12 +161,14 @@ Item {
         root.screen = "starting"; root.message = ""; root.fr = null
         root.posted = { state: "", result: null }; root.paused = false
         root.pick = 0; root.dashKey = false
-        callVia("duoHost", ["{\"port\":17420}"], function (raw) {
+        root.duoRoom = ""
+        callVia("duoHost", ["{}"], function (raw) {
             var r = root.parse(raw)
             if (!r || !r.ok) { root.duoMode = false; root.screen = "start"; root.message = (r && r.error) || "could not host duo"; return }
             root.info = { gameId: "duo" }
+            root.duoRoom = r.room || ""
             root.screen = "play"
-            root.message = "Waiting on 127.0.0.1:17420"
+            root.message = root.duoRoom ? ("Room " + root.duoRoom + " — waiting for player 2") : "Waiting for player 2"
             root.forceActiveFocus()
         })
     }
@@ -188,21 +177,21 @@ Item {
         root.forceActiveFocus()
         if (root.info && !root.duoMode) callVia("abandon", [root.info.gameId], null)
         callVia("duoStop", [], null)
-        var addr = root.parseJoinAddr(joinAddrField.text)
-        root.duoJoinHost = addr.host
-        root.duoJoinPort = addr.port
+        var room = (joinRoomField.text || "").trim().toUpperCase()
+        root.duoRoom = room
         root.duoMode = true
         root.endless = true
         root.claimable = false
         root.screen = "starting"; root.message = ""; root.fr = null
         root.posted = { state: "", result: null }; root.paused = false
         root.pick = 0; root.dashKey = false
-        callVia("duoJoin", [JSON.stringify(addr)], function (raw) {
+        callVia("duoJoin", [JSON.stringify({ room: room })], function (raw) {
             var r = root.parse(raw)
             if (!r || !r.ok) { root.duoMode = false; root.screen = "start"; root.message = (r && r.error) || "could not join duo"; return }
             root.info = { gameId: "duo" }
+            root.duoRoom = r.room || room
             root.screen = "play"
-            root.message = "Joining " + addr.host + ":" + addr.port
+            root.message = "Joining room " + root.duoRoom
             root.forceActiveFocus()
         })
     }
@@ -287,8 +276,14 @@ Item {
             if (!f || !f.ok) return
             if (!duo && root.fr && f.tick <= root.fr.tick && !f.over) return
             root.fr = f
-            if (duo && f.waiting) root.message = f.hosting ? "Waiting on 127.0.0.1:17420" : "Joining…"
-            else if (duo && root.message.indexOf("Waiting") === 0) root.message = ""
+            if (duo && f.waiting) {
+                var room = f.room || root.duoRoom
+                var net = (f.net && f.net !== "connected") ? (" (" + f.net + ")") : ""
+                root.message = f.hosting
+                    ? ("Room " + room + " — waiting for player 2" + net)
+                    : ("Joining room " + room + "…" + net)
+            } else if (duo && root.message.indexOf("Room ") === 0) root.message = ""
+            else if (duo && root.message.indexOf("Joining") === 0) root.message = ""
             board.requestPaint()
             if (f.over && root.screen === "play") {
                 if (duo) {
@@ -944,7 +939,9 @@ Item {
         color: root.fr && root.fr.me && root.fr.me.trace > 24 ? root.cTrace : root.cHud
         font.pixelSize: 12
         text: (root.fr && root.fr.waiting)
-              ? (root.fr.hosting ? "Waiting for player 2 — 127.0.0.1:17420" : "Joining…")
+              ? (root.fr.hosting
+                 ? ("Waiting for player 2 — room " + (root.fr.room || root.duoRoom))
+                 : ("Joining room " + (root.fr.room || root.duoRoom) + "…"))
               : (root.fr && root.fr.me && root.fr.me.trace > 8
               ? ("Trace " + Math.round(root.fr.me.trace) + " — keep moving")
               : (root.fr ? ("Hits " + (root.fr.hits || 0) + "  ·  kills " + (root.fr.kills || 0)
@@ -1237,12 +1234,12 @@ Item {
                     }
                 }
                 LogosTextField {
-                    id: joinAddrField
+                    id: joinRoomField
                     visible: root.screen === "start"
                     Layout.fillWidth: true
-                    placeholderText: "127.0.0.1:17420"
-                    text: "127.0.0.1:17420"
-                    textInput.maximumLength: 48
+                    placeholderText: "Room code from Host duo"
+                    text: ""
+                    textInput.maximumLength: 8
                     textInput.onAccepted: root.startDuoJoin()
                 }
                 Text { Layout.fillWidth: true; color: root.cFaint; font.pixelSize: 12
