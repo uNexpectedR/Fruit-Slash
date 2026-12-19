@@ -12,6 +12,7 @@ struct PeerSwarmCorePrivate {
     std::unique_ptr<gk::Host> host;
     peer_swarm::DuoRoom duo;
     std::mutex duoMu;
+    PeerSwarmCorePrivate() : duo([] { return gk::deliveryTransport("peer_swarm_core"); }) {}
 };
 
 PeerSwarmCoreImpl::PeerSwarmCoreImpl() : d(new PeerSwarmCorePrivate) {
