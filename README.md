@@ -1,15 +1,16 @@
 # Peer Swarm
 
-A Logos-themed auto-shooter for [Logos Basecamp](https://docs.logos.co), built on [gamekit](https://github.com/vpavlin/gamekit). You are a node on a dark network grid. Waku Relay pings the nearest host. Keep moving.
+A Logos-themed auto-shooter for [Logos Basecamp](https://docs.logos.co), built on [gamekit](https://github.com/vpavlin/gamekit). You are a sunglass tactical on park grass. Cops chase in groups. You start with a pistol.
 
 ## Play
 
-**WASD** or arrows move. **Space** or **Shift** dashes (i-frames, then a cooldown). Trackers, Crawlers and Censors spawn from the edges in escalating waves and pursue.
+**WASD** or arrows move. **Mouse** aims shots. **Space** or **Shift** dashes (i-frames, then a cooldown). Black-and-blue police arrive in **groups** from the edges.
 
-- **Relay Trail** — while you move, the path you leave damages and slows.
+- You start with a **pistol** that fires at the nearest cop on its own.
+- **Drops** on the map: shotgun, machine gun, dual guns, dual shotguns, laser, dual lasers. A **shield** drop heals and explodes around you.
 - **Trace** — stand still and Trace builds; the swarm speeds up.
-- **Packets** — XP. Level up pauses the run: pick **1 of 3** from Waku Relay, Onion Routing, ZK Shield, Mesh Burst, Bandwidth Boost.
-- Score is survival plus packets (gamekit leaderboard hook). **R** or **Enter** restarts immediately.
+- **Packets** — XP. Level up pauses the run: pick **1 of 3** from Relay, Onion Routing, ZK Shield, Mesh Burst, Bandwidth Boost.
+- Score grows when you **hit** someone and when you **kill** them. **R** or **Enter** restarts immediately.
 
 ## Install in Basecamp
 
@@ -26,7 +27,7 @@ Nix only sees files Git tracks, so `git add` new files before building.
 
    From the repo root, `nix build '.#lgx-portable'` builds the view only. Development Basecamp needs `.#lgx` (`-dev` variants) instead of `.#lgx-portable`. Released Basecamp installs only portable variants. See the [LGX bundling reference](https://docs.logos.co/core/reference/lgx-package-format-and-bundling-reference.md).
 
-2. In Basecamp, open **Package Manager** → **Install Local Package**.
+2. In Basecamp, open **Package Manager → Install Local Package**.
 
 3. Install the core `.lgx` first (`result-core/logos-peer_swarm_core-module-lib.lgx` on this builder), then the view (`result-ui/logos-peer_swarm-module.lgx`). Confirm **Install anyway** if the packages are unsigned.
 
@@ -43,8 +44,20 @@ Follows gamekit's core + view contract ([Bubble](https://github.com/vpavlin/game
 | `verifier/spec_entry.cpp` | WASM verifier entry (Arcade / gifter) |
 | `core/gk/` | vendored gamekit SDK (`sdk/gk`) |
 
+## Licence
+
+MIT (`LICENSE`). Arcade and Basecamp maintainers may rebuild and redistribute the portable `.lgx` packages. Vendored `core/gk/` is gamekit (Apache-2.0 OR MIT).
+
 ## Rules tests
 
 ```
 chmod +x core/test/run.sh && core/test/run.sh
 ```
+
+Arcade-oriented local gate (rules tests, WASM verifier, native vs wasm):
+
+```
+chmod +x scripts/check-game.sh verifier/build.sh && scripts/check-game.sh
+```
+
+Linux portable `.lgx` for the Arcade mirror is built in CI, not on this Mac.

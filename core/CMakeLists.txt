@@ -24,6 +24,10 @@ logos_module(
         src/sim.cpp
         src/peer_swarm_host.h
         src/peer_swarm_host.cpp
+        src/view.hpp
+        src/view.cpp
+        src/duo.hpp
+        src/duo.cpp
         gk/game.h
         gk/record.h
         gk/record.cpp

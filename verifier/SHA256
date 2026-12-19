@@ -1,0 +1,4 @@
+# peer-swarm-verifier.wasm (ABI v1, no imports)
+# Built on aarch64-darwin from this tree with verifier/build.sh
+# Rebuild from the same commit to confirm before Arcade submit.
+56f8756ca32378f2e73a09de35df3af6e82c0b38a29cc158aa6c2fe7c379f4a7

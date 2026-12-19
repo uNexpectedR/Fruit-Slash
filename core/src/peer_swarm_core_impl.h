@@ -50,6 +50,14 @@ public:
 
     std::string claimStatus(const std::string& gameId);
 
+    std::string duoHost(const std::string& bindJson);
+
+    std::string duoJoin(const std::string& addrJson);
+
+    std::string duoFrame(const std::string& inputJson);
+
+    std::string duoStop();
+
 private:
     PeerSwarmCorePrivate* d;
 };

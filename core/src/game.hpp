@@ -1,9 +1,9 @@
 #pragma once
-// Peer Swarm on gamekit (the Logos game SDK). A node on the grid, Waku pings, escalating
+// Peer Swarm on gamekit (the Logos game SDK). A node on the grid, pings, escalating
 // swarm. Deterministic: integers only, xoshiro128** from the game seed, 30 Hz, fixed order.
 //
-// Endless (scored): survive until a hit with no ZK Shield left; score is alive ticks plus
-// packets. Claim: gather `goal` packets, each `chunk` of them a proof of work.
+// Endless (scored): survive until a hit with no ZK Shield left; score is hits plus kills.
+// Claim: gather `goal` packets, each `chunk` of them a proof of work.
 
 #include <cstdint>
 #include <climits>
@@ -15,24 +15,28 @@
 
 namespace peer_swarm {
 
-constexpr int kRulesVersion = 1;
+constexpr int kRulesVersion = 19;
 
-// dir 0..8, dash bit, pick 0..3 (0 = none).
+// dir 0..8, dash bit, pick 0..3, aim 0..255 (full mouse, 0 = east).
 constexpr int kDashBit = 9;
 constexpr int kPickMul = 18;
-constexpr int kInputMax = 8 + kDashBit + 3 * kPickMul;  // 71
+constexpr int kAimMul = 72;
+constexpr int kInputMax = 8 + kDashBit + 3 * kPickMul + 255 * kAimMul;  // 18431
 constexpr int kGiveUp = kInputMax + 1;
 
-inline int packInput(int dir, bool dash, int pick) {
+inline int packInput(int dir, bool dash, int pick, int aim = 0) {
     if (dir < 0) dir = 0;
     if (dir > 8) dir = 8;
     if (pick < 0) pick = 0;
     if (pick > 3) pick = 3;
-    return dir + (dash ? kDashBit : 0) + pick * kPickMul;
+    if (aim < 0) aim = 0;
+    if (aim > 255) aim = 255;
+    return dir + (dash ? kDashBit : 0) + pick * kPickMul + aim * kAimMul;
 }
 inline int unpackDir(int in) { return in % kDashBit; }
 inline bool unpackDash(int in) { return (in % kPickMul) >= kDashBit; }
-inline int unpackPick(int in) { return in / kPickMul; }
+inline int unpackPick(int in) { return (in % kAimMul) / kPickMul; }
+inline int unpackAim(int in) { return in / kAimMul; }
 
 struct Params {
     int64_t goal = 25;
