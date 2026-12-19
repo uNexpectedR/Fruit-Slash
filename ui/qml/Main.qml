@@ -268,7 +268,12 @@ Item {
         clip: true
         Image {
             id: grassFloor
-            anchors.fill: parent
+            // World-sized tile sheet, translated with the camera. Size stays put so
+            // Qt does not retile; walking moves x/y and the ground moves with you.
+            x: (root.fr && root.fr.world) ? root.fr.world.x : 0
+            y: (root.fr && root.fr.world) ? root.fr.world.y : 0
+            width: (root.fr && root.fr.world && root.fr.world.s) ? root.fr.world.s : 1800
+            height: width
             fillMode: Image.Tile
             source: "sprites/grass.png"
             cache: true
