@@ -1,9 +1,12 @@
 // Peer Swarm rules tests: integer determinism, replay, give-up, score hook, contact.
 #include "game.hpp"
+#include "record.h"
 #include <climits>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
+#include <nlohmann/json.hpp>
 
 using namespace peer_swarm;
 static int fails = 0;
@@ -326,6 +329,50 @@ static void progressive_cops_and_xp() {
     CHECK(g.sim().need >= levelNeed(g.sim().level), "need keeps up with level");
 }
 
+static std::string toHex(const std::vector<unsigned char>& b) {
+    static const char* d = "0123456789abcdef";
+    std::string s;
+    s.reserve(b.size() * 2);
+    for (unsigned char c : b) { s += d[c >> 4]; s += d[c & 15]; }
+    return s;
+}
+
+static void write_vectors_if_asked() {
+    const char* path = std::getenv("WRITE_VECTORS");
+    if (!path || !*path) return;
+    Params p = Params::endlessDefaults();
+    Game g(kSeed, p);
+    gk::Record rec;
+    const int n = 240;
+    for (int t = 0; t < n && !g.over(); t++) {
+        int in = circle(t);
+        if (g.sim().choosing) in = packInput(kDirE, false, 1);
+        rec.add(t, in, {});
+        const std::string e = g.step(in, {});
+        CHECK(e.empty(), "vector-step: %s", e.c_str());
+    }
+    if (!g.over()) {
+        rec.add(g.tick(), kGiveUp, {});
+        CHECK(g.step(kGiveUp, {}).empty(), "vector give-up");
+    }
+    rec.end = g.tick();
+    nlohmann::json v = nlohmann::json::array();
+    v.push_back({
+        {"seed", kSeed},
+        {"params", p.toJson()},
+        {"record", toHex(rec.toBin())},
+        {"won", g.won()},
+        {"hash", g.stateHash32()}
+    });
+    FILE* f = std::fopen(path, "w");
+    CHECK(f, "WRITE_VECTORS fopen %s", path);
+    if (!f) return;
+    const std::string s = v.dump();
+    std::fwrite(s.data(), 1, s.size(), f);
+    std::fclose(f);
+    printf("wrote %s (%zu bytes)\n", path, s.size());
+}
+
 int main() {
     pack_roundtrip();
     still_dies();
@@ -341,6 +388,7 @@ int main() {
     shield_burst_with_mesh();
     dual_pickup_switches();
     progressive_cops_and_xp();
+    write_vectors_if_asked();
     if (fails) { printf("%d failed\n", fails); return 1; }
     printf("ok\n");
     return 0;

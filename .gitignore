@@ -3,3 +3,5 @@
 .direnv/
 .nix-gc-roots/
 *.lgx
+verifier/out/
+sdk/wasm/out/

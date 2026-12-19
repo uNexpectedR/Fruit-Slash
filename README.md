@@ -44,8 +44,20 @@ Follows gamekit's core + view contract ([Bubble](https://github.com/vpavlin/game
 | `verifier/spec_entry.cpp` | WASM verifier entry (Arcade / gifter) |
 | `core/gk/` | vendored gamekit SDK (`sdk/gk`) |
 
+## Licence
+
+MIT (`LICENSE`). Arcade and Basecamp maintainers may rebuild and redistribute the portable `.lgx` packages. Vendored `core/gk/` is gamekit (Apache-2.0 OR MIT).
+
 ## Rules tests
 
 ```
 chmod +x core/test/run.sh && core/test/run.sh
 ```
+
+Arcade-oriented local gate (rules tests, WASM verifier, native vs wasm):
+
+```
+chmod +x scripts/check-game.sh verifier/build.sh && scripts/check-game.sh
+```
+
+Linux portable `.lgx` for the Arcade mirror is built in CI, not on this Mac.
