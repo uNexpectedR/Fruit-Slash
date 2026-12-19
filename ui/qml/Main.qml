@@ -268,26 +268,12 @@ Item {
         clip: true
         Image {
             id: grassFloor
-            readonly property int gs: 384
+            anchors.fill: parent
             fillMode: Image.Tile
             source: "sprites/grass.png"
             cache: true
             smooth: false
             asynchronous: false
-            x: {
-                var wx = (root.fr && root.fr.world) ? root.fr.world.x : 0
-                var gx0 = wx % grassFloor.gs
-                if (gx0 > 0) gx0 -= grassFloor.gs
-                return gx0
-            }
-            y: {
-                var wy = (root.fr && root.fr.world) ? root.fr.world.y : 0
-                var gy0 = wy % grassFloor.gs
-                if (gy0 > 0) gy0 -= grassFloor.gs
-                return gy0
-            }
-            width: parent.width - x
-            height: parent.height - y
         }
         Canvas {
         id: board
@@ -335,14 +321,6 @@ Item {
             ctx.fillRect(wx, wy + ws - hedge, ws, hedge)
             ctx.fillRect(wx, wy, hedge, ws)
             ctx.fillRect(wx + ws - hedge, wy, hedge, ws)
-            ctx.fillStyle = "rgba(255,232,150,0.06)"
-            for (var di = 0; di < 9; di++) {
-                ctx.beginPath()
-                ctx.arc(wx + ((di * 173 + 50) % Math.max(1, ws)),
-                        wy + ((di * 97 + 70) % Math.max(1, ws)),
-                        64 + (di % 3) * 16, 0, Math.PI * 2)
-                ctx.fill()
-            }
             ctx.strokeStyle = "#7cb85a"
             ctx.lineWidth = 3
             ctx.strokeRect(wx + hedge * 0.4, wy + hedge * 0.4, ws - hedge * 0.8, ws - hedge * 0.8)
