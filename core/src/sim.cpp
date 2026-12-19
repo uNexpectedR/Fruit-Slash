@@ -101,6 +101,8 @@ void moveDir(int64_t& x, int64_t& y, int dir, int64_t speed) {
 void Sim::reset(gk::Rng* r) {
     rng = r;
     me = Node{};
+    mate = Node{};
+    duo = false;
     enemies.clear();
     pings.clear();
     packets.clear();
@@ -145,22 +147,44 @@ int64_t Sim::nodeSpeed() const {
     return kBaseSpeed + up[kUpBand] * 18 + speedBoost;
 }
 
-int64_t Sim::firePeriod() const {
+int64_t Sim::firePeriod() const { return firePeriodOf(me); }
+
+int64_t Sim::firePeriodOf(const Node& n) const {
     int64_t period = 16;
-    if (me.wep == kWepMachine) period = 6;
-    else if (me.wep == kWepShotgun) period = 24;
-    else if (me.wep == kWepDualGun) period = 13;
-    else if (me.wep == kWepDualShot) period = 26;
-    else if (me.wep == kWepLaser) period = 11;
-    else if (me.wep == kWepDualLaser) period = 13;
-    else if (me.wep == kWepDualMachine) period = 7;
+    if (n.wep == kWepMachine) period = 6;
+    else if (n.wep == kWepShotgun) period = 24;
+    else if (n.wep == kWepDualGun) period = 13;
+    else if (n.wep == kWepDualShot) period = 26;
+    else if (n.wep == kWepLaser) period = 11;
+    else if (n.wep == kWepDualLaser) period = 13;
+    else if (n.wep == kWepDualMachine) period = 7;
     int lv = 1;
-    if (me.wep >= 0 && me.wep < kWeapons && wepLv[me.wep] > 0) lv = wepLv[me.wep];
+    if (n.wep >= 0 && n.wep < kWeapons && wepLv[n.wep] > 0) lv = wepLv[n.wep];
     period -= up[kUpRelay] * 2;
     period -= triggerBoost;
     period -= (lv - 1);
     if (period < 5) period = 5;
     return period;
+}
+
+void Sim::beginDuo(int mapId) {
+    (void)mapId;
+    duo = true;
+    me.x = kSpawn0X;
+    me.y = kSpawn0Y;
+    mate = Node{};
+    mate.x = kSpawn1X;
+    mate.y = kSpawn1Y;
+}
+
+void Sim::chaseToward(int64_t& tx, int64_t& ty, int64_t x, int64_t y) const {
+    tx = me.x;
+    ty = me.y;
+    if (!duo) return;
+    if (dist2(x, y, mate.x, mate.y) < dist2(x, y, me.x, me.y)) {
+        tx = mate.x;
+        ty = mate.y;
+    }
 }
 
 int64_t Sim::speedOf(const Enemy& e) const {
@@ -227,7 +251,9 @@ void Sim::spawnEnemyAt(int kind, int64_t x, int64_t y) {
     e.hp = e.maxHp = kKindHp[e.kind] + bonus;
     e.x = clampW(x);
     e.y = clampW(y);
-    e.dir = dir8(me.x - e.x, me.y - e.y);
+    int64_t tx = 0, ty = 0;
+    chaseToward(tx, ty, x, y);
+    e.dir = dir8(tx - e.x, ty - e.y);
 }
 
 void Sim::spawnGroup(int n) {
@@ -242,7 +268,10 @@ void Sim::spawnGroup(int n) {
         else if (side == 2) { ox = along; oy = 0; }
         else { ox = along; oy = kWorld; }
         tries++;
-    } while (tries < 8 && dist2(ox, oy, me.x, me.y) < (220 * kU) * (220 * kU));
+        int64_t tx = 0, ty = 0;
+        chaseToward(tx, ty, ox, oy);
+        if (dist2(ox, oy, tx, ty) >= (220 * kU) * (220 * kU)) break;
+    } while (tries < 8);
     const int64_t spread = 20 * kU;
     for (int i = 0; i < n; i++) {
         int kind = kKindTracker;
@@ -339,11 +368,13 @@ void Sim::thinkEnemies() {
         if (e.slow > 0) e.slow--;
         if (e.wait > 0) { e.wait--; }
         else {
-            e.dir = dir8(me.x - e.x, me.y - e.y);
+            int64_t tx = 0, ty = 0;
+            chaseToward(tx, ty, e.x, e.y);
+            e.dir = dir8(tx - e.x, ty - e.y);
             if (e.kind == kKindCrawler) {
                 const int64_t jx = rng->below(5);
                 const int64_t jy = rng->below(5);
-                e.dir = dir8(me.x - e.x + (jx - 2) * 40 * kU, me.y - e.y + (jy - 2) * 40 * kU);
+                e.dir = dir8(tx - e.x + (jx - 2) * 40 * kU, ty - e.y + (jy - 2) * 40 * kU);
                 e.wait = 6;
             } else if (e.kind == kKindCensor) {
                 e.wait = 2;
@@ -380,7 +411,7 @@ void Sim::killEnemy(Enemy& e) {
 }
 
 void Sim::emitShot(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce,
-                   int64_t speed, int64_t life, int style) {
+                   int64_t speed, int64_t life, int style, int wep) {
     const int a = dir & 255;
     Ping p;
     p.alive = true;
@@ -394,7 +425,7 @@ void Sim::emitShot(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce,
     p.r = style == kPingLaser ? kLaserR : kPingR;
     p.dir = a;
     p.style = style;
-    p.wep = me.wep;
+    p.wep = wep;
     if ((int)pings.size() < kMaxPings) pings.push_back(p);
     else {
         for (Ping& slot : pings) if (!slot.alive) { slot = p; return; }
@@ -402,10 +433,10 @@ void Sim::emitShot(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce,
 }
 
 void Sim::emitSpread(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce,
-                     int64_t speed, int64_t life, int style) {
-    emitShot(dir, x, y, dmg, pierce, speed, life, style);
-    emitShot((dir - 12) & 255, x, y, dmg, pierce, speed, life, style);
-    emitShot((dir + 12) & 255, x, y, dmg, pierce, speed, life, style);
+                     int64_t speed, int64_t life, int style, int wep) {
+    emitShot(dir, x, y, dmg, pierce, speed, life, style, wep);
+    emitShot((dir - 12) & 255, x, y, dmg, pierce, speed, life, style, wep);
+    emitShot((dir + 12) & 255, x, y, dmg, pierce, speed, life, style, wep);
 }
 
 void Sim::pulse(int64_t radius, int64_t dmg) {
@@ -462,18 +493,74 @@ void Sim::fire() {
     const int64_t sy = clampW(me.y + kHandY + fy);
     if (dual) {
         if (shotgun && !laser) {
-            emitSpread(aim, rx, ry, dmg, pierce, speed, life, style);
-            emitSpread(aim, lx, ly, dmg, pierce, speed, life, style);
+            emitSpread(aim, rx, ry, dmg, pierce, speed, life, style, me.wep);
+            emitSpread(aim, lx, ly, dmg, pierce, speed, life, style, me.wep);
         } else {
-            emitShot(aim, rx, ry, dmg, pierce, speed, life, style);
-            emitShot(aim, lx, ly, dmg, pierce, speed, life, style);
+            emitShot(aim, rx, ry, dmg, pierce, speed, life, style, me.wep);
+            emitShot(aim, lx, ly, dmg, pierce, speed, life, style, me.wep);
         }
     } else if (shotgun) {
-        emitSpread(aim, sx, sy, dmg, pierce, speed, life, style);
+        emitSpread(aim, sx, sy, dmg, pierce, speed, life, style, me.wep);
     } else {
-        emitShot(aim, sx, sy, dmg, pierce, speed, life, style);
+        emitShot(aim, sx, sy, dmg, pierce, speed, life, style, me.wep);
     }
     if (up[kUpMesh] > 0) meshPulse((88 + 18 * up[kUpMesh]) * kU, 2 + up[kUpMesh]);
+}
+
+void Sim::fireFrom(Node& n) {
+    if (n.fireIn > 0) { n.fireIn--; return; }
+    n.fireIn = firePeriodOf(n);
+    const int aim = n.aim & 255;
+    int wi = n.wep;
+    if (wi < 0 || wi >= kWeapons) wi = 0;
+    int lv = wepLv[wi];
+    if (lv < 1) lv = 1;
+    int64_t dmg = kWepDmg[wi] + (lv - 1) + up[kUpRelay];
+    int64_t pierce = up[kUpOnion];
+    int style = kPingBullet;
+    int64_t speed = kPingSpeed;
+    int64_t life = kPingLife;
+    const bool laser = wepFamily(n.wep) == kWepLaser;
+    if (laser) {
+        style = kPingLaser;
+        speed = kLaserSpeed;
+        life = kLaserLife;
+        if (pierce < 2) pierce = 2;
+    }
+    const bool shotgun = wepFamily(n.wep) == kWepShotgun || up[kUpOnion] >= 2;
+    const bool dual = wepIsDual(n.wep);
+    const int64_t fx = (int64_t)C256[aim] * kMuzzle / 1024;
+    const int64_t fy = (int64_t)S256[aim] * kMuzzle / 1024;
+    const int64_t screenRight = kHandRight;
+    const int64_t rx = clampW(n.x + screenRight + fx);
+    const int64_t ry = clampW(n.y + kHandY + fy);
+    const int64_t lx = clampW(n.x - kHandLeft + fx);
+    const int64_t ly = clampW(n.y + kHandY + fy);
+    const int64_t sx = clampW(n.x + screenRight + fx);
+    const int64_t sy = clampW(n.y + kHandY + fy);
+    if (dual) {
+        if (shotgun && !laser) {
+            emitSpread(aim, rx, ry, dmg, pierce, speed, life, style, n.wep);
+            emitSpread(aim, lx, ly, dmg, pierce, speed, life, style, n.wep);
+        } else {
+            emitShot(aim, rx, ry, dmg, pierce, speed, life, style, n.wep);
+            emitShot(aim, lx, ly, dmg, pierce, speed, life, style, n.wep);
+        }
+    } else if (shotgun) {
+        emitSpread(aim, sx, sy, dmg, pierce, speed, life, style, n.wep);
+    } else {
+        emitShot(aim, sx, sy, dmg, pierce, speed, life, style, n.wep);
+    }
+    if (up[kUpMesh] > 0) {
+        const int64_t radius = (88 + 18 * up[kUpMesh]) * kU;
+        const int64_t dmgM = 2 + up[kUpMesh];
+        meshWave = {n.x, n.y, radius, 20, 20};
+        const int64_t rr = radius * radius;
+        for (Enemy& e : enemies) {
+            if (!e.alive) continue;
+            if (dist2(n.x, n.y, e.x, e.y) <= rr) hurtEnemy(e, dmgM);
+        }
+    }
 }
 
 void Sim::movePings() {
@@ -504,10 +591,12 @@ void Sim::movePackets() {
     const int64_t grab = (kNodeR + 6 * kU) * (kNodeR + 6 * kU);
     for (Packet& p : packets) {
         if (!p.alive) continue;
-        const int64_t d = dist2(p.x, p.y, me.x, me.y);
+        int64_t tx = 0, ty = 0;
+        chaseToward(tx, ty, p.x, p.y);
+        const int64_t d = dist2(p.x, p.y, tx, ty);
         if (d <= grab) continue;
         if (d < mag2) {
-            const int dir = dir8(me.x - p.x, me.y - p.y);
+            const int dir = dir8(tx - p.x, ty - p.y);
             moveDir(p.x, p.y, dir, 240);
         }
     }
@@ -517,15 +606,17 @@ void Sim::collect() {
     const int64_t grab = (kNodeR + 8 * kU) * (kNodeR + 8 * kU);
     for (Packet& p : packets) {
         if (!p.alive) continue;
-        if (dist2(p.x, p.y, me.x, me.y) <= grab) {
-            p.alive = false;
-            packetsGot++;
-            int wi = me.wep;
-            if (wi < 0 || wi >= kWeapons) wi = 0;
-            int lv = wepLv[wi];
-            if (lv < 1) lv = 1;
-            xp += kWepXp[wi] + (lv - 1);
-        }
+        const bool meNear = dist2(p.x, p.y, me.x, me.y) <= grab;
+        const bool mateNear = duo && dist2(p.x, p.y, mate.x, mate.y) <= grab;
+        if (!meNear && !mateNear) continue;
+        p.alive = false;
+        packetsGot++;
+        const Node& who = meNear ? me : mate;
+        int wi = who.wep;
+        if (wi < 0 || wi >= kWeapons) wi = 0;
+        int lv = wepLv[wi];
+        if (lv < 1) lv = 1;
+        xp += kWepXp[wi] + (lv - 1);
     }
 }
 
@@ -536,6 +627,7 @@ void Sim::applyBoost(int id) {
     } else if (id == kBoostShield) {
         me.maxHp++;
         me.hp++;
+        if (duo) { mate.maxHp++; mate.hp++; }
         pulse(168 * kU, 8 + up[kUpRelay]);
     } else if (id == kBoostDash) {
         if (up[kUpBand] < kUpMax) up[kUpBand]++;
@@ -545,30 +637,35 @@ void Sim::applyBoost(int id) {
     }
 }
 
-void Sim::applyWeapon(int id) {
+void Sim::applyWeapon(int id) { applyWeaponTo(me, id); }
+
+void Sim::applyWeaponTo(Node& n, int id) {
     if (id < 0 || id >= kWeapons) return;
     bumpWepLv(wepLv[id]);
-    const int cur = me.wep;
+    const int cur = n.wep;
     if (id == cur) return;
     if (wepFamily(id) == wepFamily(cur)) {
         if (wepIsDual(id) && !wepIsDual(cur)) {
             if (wepLv[id] < wepLv[cur]) wepLv[id] = wepLv[cur];
-            me.wep = id;
+            n.wep = id;
         }
         return;
     }
-    me.wep = id;
+    n.wep = id;
 }
 
 void Sim::collectLoot() {
     const int64_t grab = kLootGrab * kLootGrab;
     for (Pickup& p : pickups) {
         if (!p.alive) continue;
-        if (dist2(p.x, p.y, me.x, me.y) > grab) continue;
+        Node* who = nullptr;
+        if (dist2(p.x, p.y, me.x, me.y) <= grab) who = &me;
+        else if (duo && dist2(p.x, p.y, mate.x, mate.y) <= grab) who = &mate;
+        if (!who) continue;
         p.alive = false;
-        if (p.kind == kPickWeapon) applyWeapon(p.id);
+        if (p.kind == kPickWeapon) applyWeaponTo(*who, p.id);
         else if (p.kind == kPickWepUp) {
-            int w = me.wep;
+            int w = who->wep;
             if (w < 0 || w >= kWeapons) w = 0;
             bumpWepLv(wepLv[w]);
         } else {
@@ -577,22 +674,27 @@ void Sim::collectLoot() {
     }
 }
 
-void Sim::contact() {
-    if (me.dashLeft > 0 || me.hurt > 0) return;
+void Sim::contactNode(Node& n) {
+    if (n.dashLeft > 0 || n.hurt > 0) return;
     for (const Enemy& e : enemies) {
         if (!e.alive) continue;
         const int64_t rr = e.r + 9 * kU;
-        if (dist2(me.x, me.y, e.x, e.y) <= rr * rr) {
-            if (me.hp > 1) {
-                me.hp--;
-                me.hurt = kHurtIframes;
+        if (dist2(n.x, n.y, e.x, e.y) <= rr * rr) {
+            if (n.hp > 1) {
+                n.hp--;
+                n.hurt = kHurtIframes;
             } else {
-                me.hp = 0;
+                n.hp = 0;
                 dead = true;
             }
             return;
         }
     }
+}
+
+void Sim::contact() {
+    contactNode(me);
+    if (duo && !dead) contactNode(mate);
 }
 
 void Sim::rollOffers() {
@@ -618,6 +720,7 @@ void Sim::applyUpgrade(int id) {
     if (id == kUpZk) {
         me.maxHp++;
         me.hp++;
+        if (duo) { mate.maxHp++; mate.hp++; }
     }
 }
 
@@ -637,33 +740,35 @@ void Sim::maybeLevel() {
     rollOffers();
 }
 
-void Sim::moveNode(int dir, bool dash) {
-    if (me.dashCd > 0) me.dashCd--;
-    if (me.hurt > 0) me.hurt--;
-    if (dash && me.dashLeft == 0 && me.dashCd == 0 && dir != kDirStill) {
-        me.dashLeft = kDashTicks;
+void Sim::steer(Node& n, int dir, bool dash) {
+    if (n.dashCd > 0) n.dashCd--;
+    if (n.hurt > 0) n.hurt--;
+    if (dash && n.dashLeft == 0 && n.dashCd == 0 && dir != kDirStill) {
+        n.dashLeft = kDashTicks;
         int64_t cd = kDashCd - up[kUpBand] * 6;
         if (cd < 18) cd = 18;
-        me.dashCd = cd;
+        n.dashCd = cd;
     }
     int64_t sp = nodeSpeed();
-    if (me.dashLeft > 0) {
+    if (n.dashLeft > 0) {
         sp = sp * kDashMul / 100;
-        me.dashLeft--;
+        n.dashLeft--;
     }
-    me.dir = dir;
-    me.moving = dir != kDirStill;
-    if (me.moving) {
-        moveDir(me.x, me.y, dir, sp);
-        if (me.trace > 0) {
-            me.trace -= 4;
-            if (me.trace < 0) me.trace = 0;
+    n.dir = dir;
+    n.moving = dir != kDirStill;
+    if (n.moving) {
+        moveDir(n.x, n.y, dir, sp);
+        if (n.trace > 0) {
+            n.trace -= 4;
+            if (n.trace < 0) n.trace = 0;
         }
     } else {
-        me.trace += 2;
-        if (me.trace > kTraceMax) me.trace = kTraceMax;
+        n.trace += 2;
+        if (n.trace > kTraceMax) n.trace = kTraceMax;
     }
 }
+
+void Sim::moveNode(int dir, bool dash) { steer(me, dir, dash); }
 
 void Sim::tick(int dir, bool dash, int pick, int aim) {
     if (dead) return;
@@ -686,6 +791,41 @@ void Sim::tick(int dir, bool dash, int pick, int aim) {
     thinkEnemies();
     trailHit();
     fire();
+    movePings();
+    movePackets();
+    collect();
+    collectLoot();
+    contact();
+    maybeLevel();
+    if (!dead) aliveTicks++;
+    t++;
+}
+
+void Sim::tick2(int d0, bool da0, int p0, int a0, int d1, bool da1, int p1, int a1) {
+    if (dead) return;
+    me.aim = a0 & 255;
+    mate.aim = a1 & 255;
+    const int pick = (p0 >= 1 && p0 <= nOffer) ? p0 : p1;
+    if (choosing) {
+        if (pick >= 1 && pick <= nOffer) {
+            applyUpgrade(offer[pick - 1]);
+            choosing = false;
+            nOffer = 0;
+        }
+        t++;
+        return;
+    }
+    if (burst.life > 0) burst.life--;
+    if (meshWave.life > 0) meshWave.life--;
+    steer(me, d0, da0);
+    steer(mate, d1, da1);
+    trailPush();
+    spawnWave();
+    spawnLoot();
+    thinkEnemies();
+    trailHit();
+    fireFrom(me);
+    fireFrom(mate);
     movePings();
     movePackets();
     collect();

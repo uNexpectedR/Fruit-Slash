@@ -373,6 +373,42 @@ static void write_vectors_if_asked() {
     printf("wrote %s (%zu bytes)\n", path, s.size());
 }
 
+static void park_spawns() {
+    gk::Rng r;
+    r.seed(kSeed);
+    Sim s;
+    s.reset(&r);
+    s.beginDuo(kMapPark);
+    CHECK(s.duo, "duo flag");
+    CHECK(s.me.x == kSpawn0X && s.me.y == kSpawn0Y, "spawn0 %lld %lld", (long long)s.me.x, (long long)s.me.y);
+    CHECK(s.mate.x == kSpawn1X && s.mate.y == kSpawn1Y, "spawn1 %lld %lld", (long long)s.mate.x, (long long)s.mate.y);
+}
+
+static void duo_lockstep() {
+    gk::Rng ra, rb;
+    ra.seed(kSeed);
+    rb.seed(kSeed);
+    Sim a, b;
+    a.reset(&ra);
+    b.reset(&rb);
+    a.beginDuo(kMapPark);
+    b.beginDuo(kMapPark);
+    for (int t = 0; t < 240; t++) {
+        const int i0 = packInput(((t / 8) % 8) + 1, t % 40 == 0, 0, (t * 3) & 255);
+        const int i1 = packInput(((t / 11) % 8) + 1, t % 37 == 0, 0, (128 + t * 5) & 255);
+        a.tick2(unpackDir(i0), unpackDash(i0), unpackPick(i0), unpackAim(i0),
+                unpackDir(i1), unpackDash(i1), unpackPick(i1), unpackAim(i1));
+        b.tick2(unpackDir(i0), unpackDash(i0), unpackPick(i0), unpackAim(i0),
+                unpackDir(i1), unpackDash(i1), unpackPick(i1), unpackAim(i1));
+    }
+    CHECK(a.t == b.t && a.me.x == b.me.x && a.me.y == b.me.y
+              && a.mate.x == b.mate.x && a.mate.y == b.mate.y
+              && a.hits == b.hits && a.kills == b.kills && a.dead == b.dead,
+          "duo lockstep t %lld/%lld me %lld/%lld mate %lld/%lld",
+          (long long)a.t, (long long)b.t, (long long)a.me.x, (long long)b.me.x,
+          (long long)a.mate.x, (long long)b.mate.x);
+}
+
 int main() {
     pack_roundtrip();
     still_dies();
@@ -388,6 +424,8 @@ int main() {
     shield_burst_with_mesh();
     dual_pickup_switches();
     progressive_cops_and_xp();
+    park_spawns();
+    duo_lockstep();
     write_vectors_if_asked();
     if (fails) { printf("%d failed\n", fails); return 1; }
     printf("ok\n");

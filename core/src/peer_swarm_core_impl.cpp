@@ -2,8 +2,17 @@
 #include "peer_swarm_host.h"
 #include "delivery_scores.h"
 #include "rln_claim.h"
+#include "duo.hpp"
+#include <mutex>
+#include <nlohmann/json.hpp>
 
-struct PeerSwarmCorePrivate { std::unique_ptr<gk::Host> host; };
+using nlohmann::json;
+
+struct PeerSwarmCorePrivate {
+    std::unique_ptr<gk::Host> host;
+    peer_swarm::DuoRoom duo;
+    std::mutex duoMu;
+};
 
 PeerSwarmCoreImpl::PeerSwarmCoreImpl() : d(new PeerSwarmCorePrivate) {
     d->host = peer_swarm::makeHost([this] { return instancePersistencePath(); },
@@ -26,3 +35,36 @@ std::string PeerSwarmCoreImpl::nickname() { return d->host->nickname(); }
 std::string PeerSwarmCoreImpl::setNickname(const std::string& name) { return d->host->setNickname(name); }
 std::string PeerSwarmCoreImpl::claim(const std::string& gameId) { return d->host->claim(gameId); }
 std::string PeerSwarmCoreImpl::claimStatus(const std::string& gameId) { return d->host->claimStatus(gameId); }
+
+std::string PeerSwarmCoreImpl::duoHost(const std::string& bindJson) {
+    json j = json::object();
+    if (!bindJson.empty()) {
+        try { j = json::parse(bindJson); } catch (...) { return json{{"ok", false}, {"error", "bad json"}}.dump(); }
+    }
+    std::lock_guard<std::mutex> lock(d->duoMu);
+    return d->duo.host(j).dump();
+}
+
+std::string PeerSwarmCoreImpl::duoJoin(const std::string& addrJson) {
+    json j = json::object();
+    if (!addrJson.empty()) {
+        try { j = json::parse(addrJson); } catch (...) { return json{{"ok", false}, {"error", "bad json"}}.dump(); }
+    }
+    std::lock_guard<std::mutex> lock(d->duoMu);
+    return d->duo.join(j).dump();
+}
+
+std::string PeerSwarmCoreImpl::duoFrame(const std::string& inputJson) {
+    json j = json::object();
+    if (!inputJson.empty()) {
+        try { j = json::parse(inputJson); } catch (...) { return json{{"ok", false}, {"error", "bad json"}}.dump(); }
+    }
+    std::lock_guard<std::mutex> lock(d->duoMu);
+    return d->duo.frame(j).dump();
+}
+
+std::string PeerSwarmCoreImpl::duoStop() {
+    std::lock_guard<std::mutex> lock(d->duoMu);
+    d->duo.stop();
+    return json{{"ok", true}}.dump();
+}

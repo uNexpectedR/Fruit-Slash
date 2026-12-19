@@ -109,6 +109,13 @@ constexpr int64_t kTraceMax = 80;
 constexpr int64_t kLootR = 18 * kU;
 constexpr int64_t kLootGrab = 36 * kU;
 
+// Park duo map: two exact spawns, west and east of centre. Map id 0.
+constexpr int kMapPark = 0;
+constexpr int64_t kSpawn0X = kWorld / 2 - 320 * kU;
+constexpr int64_t kSpawn0Y = kWorld / 2;
+constexpr int64_t kSpawn1X = kWorld / 2 + 320 * kU;
+constexpr int64_t kSpawn1Y = kWorld / 2;
+
 inline int64_t levelNeed(int64_t lv) {
     if (lv < 1) lv = 1;
     return 10 + lv * 6;
@@ -122,6 +129,7 @@ struct Node {
     int64_t hp = 2, maxHp = 2;
     int64_t dashLeft = 0, dashCd = 0, hurt = 0;
     int64_t trace = 0;
+    int64_t fireIn = 6;
     bool moving = false;
 };
 
@@ -165,6 +173,8 @@ struct Burst {
 struct Sim {
     gk::Rng* rng = nullptr;
     Node me;
+    Node mate;
+    bool duo = false;
     std::vector<Enemy> enemies;
     std::vector<Ping> pings;
     std::vector<Packet> packets;
@@ -192,13 +202,20 @@ struct Sim {
     bool dead = false;
 
     void reset(gk::Rng* r);
+    void beginDuo(int mapId);
     void tick(int dir, bool dash, int pick, int aim);
+    void tick2(int d0, bool da0, int p0, int a0, int d1, bool da1, int p1, int a1);
     int64_t score() const { return hits + kills * kKillScore; }
     void applyWeapon(int id);
     void spawnLoot();
 
 private:
     void moveNode(int dir, bool dash);
+    void steer(Node& n, int dir, bool dash);
+    void fireFrom(Node& n);
+    void contactNode(Node& n);
+    void applyWeaponTo(Node& n, int id);
+    void chaseToward(int64_t& tx, int64_t& ty, int64_t x, int64_t y) const;
     void trailPush();
     void trailHit();
     void spawnWave();
@@ -206,8 +223,8 @@ private:
     void spawnEnemyAt(int kind, int64_t x, int64_t y);
     void thinkEnemies();
     void fire();
-    void emitShot(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce, int64_t speed, int64_t life, int style);
-    void emitSpread(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce, int64_t speed, int64_t life, int style);
+    void emitShot(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce, int64_t speed, int64_t life, int style, int wep);
+    void emitSpread(int dir, int64_t x, int64_t y, int64_t dmg, int64_t pierce, int64_t speed, int64_t life, int style, int wep);
     void pulse(int64_t radius, int64_t dmg);
     void meshPulse(int64_t radius, int64_t dmg);
     void movePings();
@@ -225,6 +242,7 @@ private:
     int64_t speedOf(const Enemy& e) const;
     int64_t nodeSpeed() const;
     int64_t firePeriod() const;
+    int64_t firePeriodOf(const Node& n) const;
 };
 
 int dir8(int64_t dx, int64_t dy);

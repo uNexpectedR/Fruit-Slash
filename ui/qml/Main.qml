@@ -102,6 +102,9 @@ Item {
     property bool nameLoaded: false
     property var posted: ({ state: "", result: null })
     property bool endless: true
+    property bool duoMode: false
+    property string duoJoinHost: "127.0.0.1"
+    property int duoJoinPort: 17420
     readonly property bool playing: root.screen === "play" || root.screen === "checking"
     readonly property bool activeNow: Qt.application.state === Qt.ApplicationActive && root.visible
     readonly property real xpFrac: {
@@ -129,7 +132,9 @@ Item {
 
     function startGame(scored) {
         root.forceActiveFocus()
-        if (root.info) callVia("abandon", [root.info.gameId], null)
+        if (root.duoMode) callVia("duoStop", [], null)
+        if (root.info && !root.duoMode) callVia("abandon", [root.info.gameId], null)
+        root.duoMode = false
         root.screen = "starting"; root.message = ""; root.fr = null
         root.claim = { state: "", result: null }
         root.endless = scored !== false
@@ -147,10 +152,75 @@ Item {
         })
     }
 
-    function restartNow() { root.startGame(root.endless) }
+    function parseJoinAddr(s) {
+        var t = (s || "").trim()
+        var host = "127.0.0.1", port = 17420
+        var i = t.lastIndexOf(":")
+        if (i > 0) {
+            host = t.slice(0, i).trim() || host
+            var p = parseInt(t.slice(i + 1), 10)
+            if (p > 0 && p < 65536) port = p
+        } else if (t !== "") host = t
+        return { host: host, port: port }
+    }
+
+    function startDuoHost() {
+        root.forceActiveFocus()
+        if (root.info && !root.duoMode) callVia("abandon", [root.info.gameId], null)
+        callVia("duoStop", [], null)
+        root.duoMode = true
+        root.endless = true
+        root.claimable = false
+        root.screen = "starting"; root.message = ""; root.fr = null
+        root.posted = { state: "", result: null }; root.paused = false
+        root.pick = 0; root.dashKey = false
+        callVia("duoHost", ["{\"port\":17420}"], function (raw) {
+            var r = root.parse(raw)
+            if (!r || !r.ok) { root.duoMode = false; root.screen = "start"; root.message = (r && r.error) || "could not host duo"; return }
+            root.info = { gameId: "duo" }
+            root.screen = "play"
+            root.message = "Waiting on 127.0.0.1:17420"
+            root.forceActiveFocus()
+        })
+    }
+
+    function startDuoJoin() {
+        root.forceActiveFocus()
+        if (root.info && !root.duoMode) callVia("abandon", [root.info.gameId], null)
+        callVia("duoStop", [], null)
+        var addr = root.parseJoinAddr(joinAddrField.text)
+        root.duoJoinHost = addr.host
+        root.duoJoinPort = addr.port
+        root.duoMode = true
+        root.endless = true
+        root.claimable = false
+        root.screen = "starting"; root.message = ""; root.fr = null
+        root.posted = { state: "", result: null }; root.paused = false
+        root.pick = 0; root.dashKey = false
+        callVia("duoJoin", [JSON.stringify(addr)], function (raw) {
+            var r = root.parse(raw)
+            if (!r || !r.ok) { root.duoMode = false; root.screen = "start"; root.message = (r && r.error) || "could not join duo"; return }
+            root.info = { gameId: "duo" }
+            root.screen = "play"
+            root.message = "Joining " + addr.host + ":" + addr.port
+            root.forceActiveFocus()
+        })
+    }
+
+    function restartNow() {
+        if (root.duoMode) { root.duoMode = false; callVia("duoStop", [], null); root.screen = "start"; root.message = ""; return }
+        root.startGame(root.endless)
+    }
 
     function giveUp() {
         if (!root.info || root.screen !== "play") return
+        if (root.duoMode) {
+            callVia("duoStop", [], null)
+            root.duoMode = false
+            root.screen = "over"
+            root.message = "You ran."
+            return
+        }
         if (root.endless) {
             callVia("frame", [root.info.gameId, JSON.stringify({ giveUp: true })], null)
             return
@@ -208,16 +278,25 @@ Item {
         if (root.inFlight >= 1 || !root.info) return
         root.inFlight++
         const sentPick = root.pick
-        callVia("frame", [root.info.gameId, JSON.stringify(root.inputObj())], function (raw) {
+        const duo = root.duoMode
+        const args = duo ? [JSON.stringify(root.inputObj())] : [root.info.gameId, JSON.stringify(root.inputObj())]
+        callVia(duo ? "duoFrame" : "frame", args, function (raw) {
             root.inFlight = Math.max(0, root.inFlight - 1)
             if (sentPick && root.pick === sentPick) root.pick = 0
             var f = root.parse(raw)
             if (!f || !f.ok) return
-            if (root.fr && f.tick <= root.fr.tick && !f.over) return
+            if (!duo && root.fr && f.tick <= root.fr.tick && !f.over) return
             root.fr = f
+            if (duo && f.waiting) root.message = f.hosting ? "Waiting on 127.0.0.1:17420" : "Joining…"
+            else if (duo && root.message.indexOf("Waiting") === 0) root.message = ""
             board.requestPaint()
             if (f.over && root.screen === "play") {
-                if (f.won || root.endless) root.screen = "checking"
+                if (duo) {
+                    root.screen = "over"
+                    root.message = "The cops got you."
+                    callVia("duoStop", [], null)
+                    root.duoMode = false
+                } else if (f.won || root.endless) root.screen = "checking"
                 else { root.screen = "over"; root.message = f.why === "time" ? "Out of time." : ("The cops got you.") }
             }
             if (root.screen === "checking" && f.check && f.check.state === "done") {
@@ -516,12 +595,13 @@ Item {
                     ctx.restore()
                 }
             }
-            function drawSprite(x, y, r, dir, moving, tick, cop, kind, aim, gun) {
+            function drawSprite(x, y, r, dir, moving, tick, cop, kind, aim, gun, faceAim) {
                 var d = dir || 0
                 if (d < 0 || d > 8) d = 0
                 // One sprite. Right half of the map = unflipped (player-on-grass).
                 // Left half = that sprite mirrored. Gun stays on the screen-right hand.
-                var lookLeft = cop ? ((root.dirX[d] || 0) < 0) : (root.aimX < x)
+                var aimLeft = ((aim & 255) > 64) && ((aim & 255) < 192)
+                var lookLeft = cop ? ((root.dirX[d] || 0) < 0) : (faceAim ? aimLeft : (root.aimX < x))
                 var sz = bodySize(r, cop, kind)
                 var sh = sz.sh, sw = sz.sw
                 var idle = cop ? copIdle(kind) : board.sprPlayer
@@ -640,6 +720,28 @@ Item {
                 }
             }
             ctx.globalAlpha = 1
+
+            var mate = f.mate
+            if (mate) {
+                drawSprite(mate.x, mate.y, mate.r, mate.dir || 0, !!mate.moving, tick, false, 0,
+                           (mate.aim !== undefined && mate.aim !== null) ? mate.aim : 0,
+                           mate.wep === undefined ? 0 : mate.wep, true)
+                var msz = bodySize(mate.r, false, 0)
+                var mh = Math.max(0, mate.hp || 0)
+                var mm = Math.max(1, mate.maxHp || 1)
+                var mhf = Math.min(1, mh / mm)
+                var mHeadY = mate.y - msz.sh + mate.r * 0.92 - 14
+                var mHeadW = Math.max(36, msz.sw * 0.7)
+                ctx.fillStyle = "rgba(10,8,8,0.9)"
+                ctx.fillRect(mate.x - mHeadW / 2 - 1, mHeadY - 1, mHeadW + 2, 8)
+                ctx.fillStyle = "#2a1212"
+                ctx.fillRect(mate.x - mHeadW / 2, mHeadY, mHeadW, 6)
+                ctx.fillStyle = mhf > 0.35 ? "#5fbf7f" : root.cBad
+                ctx.fillRect(mate.x - mHeadW / 2, mHeadY, mHeadW * mhf, 6)
+                ctx.strokeStyle = "#f4f7f6"
+                ctx.lineWidth = 1
+                ctx.strokeRect(mate.x - mHeadW / 2, mHeadY, mHeadW, 6)
+            }
 
             var me = f.me
             if (me) {
@@ -841,12 +943,14 @@ Item {
         anchors { left: parent.left; top: topBar.bottom; margins: 10 }
         color: root.fr && root.fr.me && root.fr.me.trace > 24 ? root.cTrace : root.cHud
         font.pixelSize: 12
-        text: root.fr && root.fr.me && root.fr.me.trace > 8
+        text: (root.fr && root.fr.waiting)
+              ? (root.fr.hosting ? "Waiting for player 2 — 127.0.0.1:17420" : "Joining…")
+              : (root.fr && root.fr.me && root.fr.me.trace > 8
               ? ("Trace " + Math.round(root.fr.me.trace) + " — keep moving")
               : (root.fr ? ("Hits " + (root.fr.hits || 0) + "  ·  kills " + (root.fr.kills || 0)
                             + "  ·  packets " + root.fr.packetsGot
                             + (root.fr.endless ? "" : " / " + root.fr.goal)
-                            + "  ·  " + root.fr.seconds + " s") : "")
+                            + "  ·  " + root.fr.seconds + " s") : ""))
     }
     Text {
         id: controlsHint
@@ -1119,6 +1223,27 @@ Item {
                         enabled: root.screen !== "starting"
                         onClicked: root.startGame(false)
                     }
+                    LogosButton {
+                        visible: root.screen === "start"
+                        text: "Host duo"
+                        enabled: root.screen !== "starting"
+                        onClicked: root.startDuoHost()
+                    }
+                    LogosButton {
+                        visible: root.screen === "start"
+                        text: "Join duo"
+                        enabled: root.screen !== "starting"
+                        onClicked: root.startDuoJoin()
+                    }
+                }
+                LogosTextField {
+                    id: joinAddrField
+                    visible: root.screen === "start"
+                    Layout.fillWidth: true
+                    placeholderText: "127.0.0.1:17420"
+                    text: "127.0.0.1:17420"
+                    textInput.maximumLength: 48
+                    textInput.onAccepted: root.startDuoJoin()
                 }
                 Text { Layout.fillWidth: true; color: root.cFaint; font.pixelSize: 12
                     visible: root.screen === "over" || root.screen === "scored" || root.screen === "won" || root.screen === "checking"
